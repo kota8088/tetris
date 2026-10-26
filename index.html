@@ -5,68 +5,227 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tetlis Online</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
   :root {
     color-scheme: dark;
     font-family: system-ui, sans-serif;
-    background: #10131b;
-    color: #edf2ff;
+    background: #080914;
+    color: #effcff;
+    --cyan: #00f0ff;
+    --pink: #ff35d3;
+    --panel: rgba(17, 21, 42, .96);
   }
+
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 18px; }
+
+  body {
+    margin: 0;
+    height: 100vh;
+    height: 100dvh;
+    padding: 10px;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(ellipse at 15% 15%, #172448 0, transparent 40%),
+      radial-gradient(ellipse at 85% 85%, #30133b 0, transparent 38%),
+      #080914;
+  }
+
   button, input {
-    font: inherit;
-    padding: 10px 14px;
-    border: 1px solid #4a5570;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid #3e7290;
     border-radius: 8px;
+    font: inherit;
   }
-  button { cursor: pointer; background: #283653; color: white; }
-  button:hover { background: #35486e; }
-  button:disabled { cursor: not-allowed; opacity: .5; }
-  input { background: #171d2a; color: white; }
+
+  button {
+    cursor: pointer;
+    color: #eaffff;
+    background: linear-gradient(135deg, #142942, #25204b);
+    box-shadow: 0 0 10px #00d9ff25, inset 0 0 8px #00d9ff12;
+    transition: .15s ease;
+  }
+
+  button:hover {
+    border-color: var(--cyan);
+    box-shadow: 0 0 14px #00eaff80;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+    opacity: .45;
+    box-shadow: none;
+  }
+
+  input {
+    max-width: 100%;
+    color: white;
+    background: #0b1020;
+    border-color: #465477;
+    outline: none;
+  }
+
+  input:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 10px #00eaff70;
+  }
+
   .panel {
-    max-width: 1000px;
-    margin: 20px auto;
-    padding: 22px;
-    background: #1a2030;
-    border: 1px solid #303b55;
+    width: min(100%, 1000px);
+    max-height: calc(100dvh - 20px);
+    margin: 0 auto;
+    padding: clamp(12px, 2.5vh, 22px);
+    overflow: hidden;
+    background: var(--panel);
+    border: 1px solid #3b6280;
     border-radius: 14px;
+    box-shadow:
+      0 0 16px #00d9ff25,
+      0 0 36px #c500ff18,
+      inset 0 0 18px #15224655;
   }
+
   .hidden { display: none !important; }
-  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .stack { display: grid; gap: 12px; }
-  .muted { color: #abb7d0; }
-  .notice { background: #26324a; padding: 12px; border-radius: 9px; }
-  .boards { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; }
+
+  .row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .stack { display: grid; gap: 10px; }
+
+  h1, h2, h3 {
+    margin: 0;
+    color: #dffcff;
+    text-shadow: 0 0 12px #00eaff80;
+  }
+
+  p { margin: 4px 0; }
+
+  .muted { color: #aabbd4; }
+
+  .notice {
+    padding: 10px;
+    white-space: pre-line;
+    border: 1px solid #374766;
+    border-radius: 9px;
+    background: #111a30;
+    box-shadow: inset 0 0 12px #00d9ff0c;
+  }
+
+  label { display: grid; gap: 5px; }
+
+  .boards {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: clamp(8px, 2vw, 24px);
+    flex-wrap: wrap;
+  }
+
   .board-wrap { text-align: center; }
+
   canvas {
-    width: min(300px, 42vw);
+    display: block;
+    width: min(300px, 38vw, max(100px, calc((100dvh - 300px) / 2)));
     height: auto;
-    background: #080b11;
-    border: 2px solid #68748e;
+    margin: 4px auto;
+    background: #070a12;
+    border: 2px solid #6885a5;
+    box-shadow: 0 0 12px #00eaff35;
     image-rendering: pixelated;
   }
-  .side { display: flex; gap: 14px; justify-content: center; margin: 10px; }
-  .mini { width: 120px; height: 90px; background: #080b11; border: 1px solid #46516a; }
-  kbd { background: #303a50; padding: 2px 6px; border-radius: 4px; }
+
+  .side {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin: 6px;
+    font-size: .9rem;
+  }
+
+  .mini {
+    width: 100px;
+    height: 72px;
+    background: #070a12;
+    border: 1px solid #465a7a;
+  }
+
+  kbd {
+    padding: 2px 6px;
+    border: 1px solid #536b8a;
+    border-radius: 4px;
+    background: #202a43;
+    box-shadow: 0 0 6px #00eaff25;
+  }
+
+  #gameScreen { text-align: center; }
+  #gameScreen > button { margin-top: 4px; }
+
+  @media (max-height: 650px) {
+    body { padding: 6px; }
+
+    .panel {
+      max-height: calc(100dvh - 12px);
+      padding: 10px;
+    }
+
+    .stack { gap: 7px; }
+
+    button, input {
+      min-height: 36px;
+      padding: 6px 10px;
+    }
+
+    .mini {
+      width: 82px;
+      height: 58px;
+    }
+
+    .side { margin: 3px; }
+  }
+
+  @media (max-width: 520px) {
+    .panel { padding: 12px; }
+    .boards { gap: 6px; }
+
+    canvas {
+      width: min(42vw, max(100px, calc((100dvh - 320px) / 2)));
+    }
+
+    .mini {
+      width: 76px;
+      height: 54px;
+    }
+  }
 </style>
 </head>
+
 <body>
 
 <section id="authScreen" class="panel stack">
   <h1>Tetlis Online</h1>
   <p class="muted">アカウントでログインするか、ゲストとしてプレイできます。</p>
+
   <label>ユーザー名（ID）<br>
     <input id="username" autocomplete="username" maxlength="32">
   </label>
+
   <label>パスワード<br>
     <input id="password" type="password" autocomplete="current-password">
   </label>
+
   <div class="row">
     <button id="loginBtn">ログイン</button>
     <button id="signupBtn">アカウント作成</button>
     <button id="guestBtn">ゲストプレイ</button>
   </div>
+
   <div id="authMessage" class="notice muted"></div>
 </section>
 
@@ -74,6 +233,7 @@
   <h1>ホーム</h1>
   <div id="userInfo" class="muted"></div>
   <div id="statsInfo" class="notice"></div>
+
   <div class="row">
     <button id="soloBtn">ソロプレイ</button>
     <button id="multiBtn">マルチプレイ</button>
@@ -84,13 +244,16 @@
 
 <section id="roomScreen" class="panel stack hidden">
   <h2>ルーム</h2>
+
   <div class="row">
     <button id="createRoomBtn">新規ルーム作成</button>
     <input id="roomIdInput" placeholder="ルームID">
     <button id="joinRoomBtn">IDで参加</button>
   </div>
+
   <div id="roomInfo" class="notice muted">ルームを作成、または参加してください。</div>
   <div id="requestNotice" class="notice hidden"></div>
+
   <div class="row">
     <button id="requestBtn" disabled>対戦リクエストを送る</button>
     <button id="roomHomeBtn">ホームに戻る</button>
@@ -100,16 +263,25 @@
 <section id="gameScreen" class="panel hidden">
   <h2 id="gameTitle">ゲーム</h2>
   <div id="countdown" class="notice hidden"></div>
+
   <div class="boards">
     <div class="board-wrap">
       <h3>自分</h3>
       <div id="myScore">Score: 0</div>
       <canvas id="myBoard" width="300" height="600"></canvas>
+
       <div class="side">
-        <div>HOLD<br><canvas id="holdCanvas" class="mini" width="120" height="90"></canvas></div>
-        <div>NEXT<br><canvas id="nextCanvas" class="mini" width="120" height="90"></canvas></div>
+        <div>
+          HOLD<br>
+          <canvas id="holdCanvas" class="mini" width="120" height="90"></canvas>
+        </div>
+        <div>
+          NEXT<br>
+          <canvas id="nextCanvas" class="mini" width="120" height="90"></canvas>
+        </div>
       </div>
     </div>
+
     <div id="opponentWrap" class="board-wrap hidden">
       <h3 id="opponentName">相手</h3>
       <div id="opponentScore">Score: 0</div>
@@ -117,20 +289,25 @@
       <p class="muted">相手の盤面（リアルタイム）</p>
     </div>
   </div>
+
   <p class="muted">
     左右移動 <kbd>←</kbd><kbd>→</kbd>　
+    ソフトダウン <kbd>↓</kbd>　
     右回転 <kbd>↑</kbd>　
     左回転 <kbd>\</kbd>　
     ハードドロップ <kbd>/</kbd>　
     ホールド <kbd>右Shift</kbd>
   </p>
+
   <button id="gameHomeBtn">ホームに戻る</button>
 </section>
 
 <script>
 (async () => {
   const $ = id => document.getElementById(id);
+
   const screens = ["authScreen", "homeScreen", "roomScreen", "gameScreen"];
+
   const showScreen = id => screens.forEach(
     screen => $(screen).classList.toggle("hidden", screen !== id)
   );
@@ -141,8 +318,14 @@
   try {
     const response = await fetch("/api/config", { cache: "no-store" });
     const config = await response.json();
-    if (!response.ok) throw new Error(config.error || "設定を取得できません。");
-    if (!window.supabase?.createClient) throw new Error("Supabase SDK を読み込めません。");
+
+    if (!response.ok) {
+      throw new Error(config.error || "設定を取得できません。");
+    }
+
+    if (!window.supabase?.createClient) {
+      throw new Error("Supabase SDK を読み込めません。");
+    }
 
     db = window.supabase.createClient(config.url, config.api);
   } catch (error) {
@@ -166,9 +349,15 @@
   let audio = null;
 
   const COLORS = {
-    I: "#00f0f0", O: "#f0f000", T: "#a000f0",
-    S: "#00f000", Z: "#f00000", J: "#0000f0", L: "#f0a000"
+    I: "#00f0f0",
+    O: "#f0f000",
+    T: "#a000f0",
+    S: "#00f000",
+    Z: "#f00000",
+    J: "#0000f0",
+    L: "#f0a000"
   };
+
   const SHAPES = {
     I: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
     O: [[1,1],[1,1]],
@@ -181,10 +370,17 @@
 
   function getLocalStats() {
     try {
-      return JSON.parse(localStorage.getItem(LOCAL_KEY)) ||
-        { best_score: 0, games_played: 0, total_lines: 0 };
+      return JSON.parse(localStorage.getItem(LOCAL_KEY)) || {
+        best_score: 0,
+        games_played: 0,
+        total_lines: 0
+      };
     } catch {
-      return { best_score: 0, games_played: 0, total_lines: 0 };
+      return {
+        best_score: 0,
+        games_played: 0,
+        total_lines: 0
+      };
     }
   }
 
@@ -200,26 +396,38 @@
     if (isGuest) {
       const stats = getLocalStats();
       $("statsInfo").textContent =
-        `ゲスト統計 — ベスト: ${stats.best_score} / プレイ: ${stats.games_played} / ライン: ${stats.total_lines}`;
+        `ゲスト統計 — ベスト: ${stats.best_score} / ` +
+        `プレイ: ${stats.games_played} / ライン: ${stats.total_lines}`;
       return;
     }
 
     const { data, error } = await db.from("player_stats")
-      .select("*").eq("user_id", user.id).maybeSingle();
+      .select("*")
+      .eq("user_id", user.id)
+      .maybeSingle();
 
     if (error) {
       $("statsInfo").textContent = "統計を読み込めません: " + error.message;
       return;
     }
 
-    const stats = data || { best_score: 0, games_played: 0, total_lines: 0 };
+    const stats = data || {
+      best_score: 0,
+      games_played: 0,
+      total_lines: 0
+    };
+
     $("statsInfo").textContent =
-      `アカウント統計 — ベスト: ${stats.best_score} / プレイ: ${stats.games_played} / ライン: ${stats.total_lines}`;
+      `アカウント統計 — ベスト: ${stats.best_score} / ` +
+      `プレイ: ${stats.games_played} / ライン: ${stats.total_lines}`;
   }
 
   async function migrateGuestStats() {
     const stats = getLocalStats();
-    if (!stats.best_score && !stats.games_played && !stats.total_lines) return;
+
+    if (!stats.best_score && !stats.games_played && !stats.total_lines) {
+      return;
+    }
 
     const { error } = await db.rpc("merge_local_stats", {
       p_best_score: stats.best_score || 0,
@@ -247,6 +455,7 @@
         "ユーザー名は英数字、_、- の3〜32文字で入力してください。";
       return;
     }
+
     if (password.length < 6) {
       $("authMessage").textContent = "パスワードは6文字以上にしてください。";
       return;
@@ -281,8 +490,10 @@
     try {
       await migrateGuestStats();
     } catch (error) {
-      $("authMessage").textContent = "統計の移行に失敗しました: " + error.message;
+      $("authMessage").textContent =
+        "統計の移行に失敗しました: " + error.message;
     }
+
     await enterHome();
   }
 
@@ -291,6 +502,7 @@
 
   $("guestBtn").onclick = async () => {
     $("authMessage").textContent = "ゲストセッションを作成中…";
+
     const { data, error } = await db.auth.signInAnonymously();
 
     if (error) {
@@ -352,21 +564,28 @@
   }
 
   $("createRoomBtn").onclick = async () => {
-    const { data, error } = await db.rpc("create_room", { p_name: displayName });
+    const { data, error } = await db.rpc("create_room", {
+      p_name: displayName
+    });
+
     if (error) return alert(error.message);
+
     $("roomIdInput").value = data;
     await openRoom(data);
   };
 
   $("joinRoomBtn").onclick = async () => {
     const id = $("roomIdInput").value.trim();
+
     if (!id) return alert("ルームIDを入力してください。");
 
     const { error } = await db.rpc("join_room", {
       p_room_id: id,
       p_name: displayName
     });
+
     if (error) return alert(error.message);
+
     await openRoom(id);
   };
 
@@ -384,7 +603,11 @@
   async function openRoom(id) {
     await cleanupRealtime();
 
-    const { data, error } = await db.from("rooms").select("*").eq("id", id).single();
+    const { data, error } = await db.from("rooms")
+      .select("*")
+      .eq("id", id)
+      .single();
+
     if (error) return alert(error.message);
 
     room = data;
@@ -400,7 +623,11 @@
       .subscribe();
 
     // 購読開始中に起きた変更を取りこぼさないよう再取得
-    const latest = await db.from("rooms").select("*").eq("id", id).single();
+    const latest = await db.from("rooms")
+      .select("*")
+      .eq("id", id)
+      .single();
+
     if (!latest.error) handleRoomUpdate(latest.data);
   }
 
@@ -425,7 +652,8 @@
       notice.classList.remove("hidden");
 
       if (room.requester_uid === user.id) {
-        notice.textContent = "対戦リクエストを送信しました。相手の承認を待っています。";
+        notice.textContent =
+          "対戦リクエストを送信しました。相手の承認を待っています。";
       } else {
         const requesterName =
           room.requester_uid === room.host_uid
@@ -447,7 +675,8 @@
         notice.append(accept, document.createTextNode(" "), reject);
       }
     } else if (room.request_status === "rejected") {
-      notice.textContent = "対戦リクエストは拒否されました。待機状態に戻りました。";
+      notice.textContent =
+        "対戦リクエストは拒否されました。待機状態に戻りました。";
       notice.classList.remove("hidden");
     }
 
@@ -456,16 +685,22 @@
 
   $("requestBtn").onclick = async () => {
     if (!room) return;
-    const { error } = await db.rpc("request_match", { p_room_id: room.id });
+
+    const { error } = await db.rpc("request_match", {
+      p_room_id: room.id
+    });
+
     if (error) alert(error.message);
   };
 
   async function respondToMatch(accept) {
     if (!room) return;
+
     const { error } = await db.rpc("respond_match", {
       p_room_id: room.id,
       p_accept: accept
     });
+
     if (error) alert(error.message);
   }
 
@@ -489,6 +724,7 @@
 
     function updateCountdown() {
       const remaining = startAt - Date.now();
+
       if (remaining <= 0) {
         $("countdown").textContent = "対戦開始！";
         $("countdown").classList.add("hidden");
@@ -496,9 +732,14 @@
         subscribeGameStates(currentRoom.id);
         return;
       }
+
       $("countdown").textContent =
         `対戦開始まで ${Math.ceil(remaining / 1000)} 秒`;
-      startTimer = setTimeout(updateCountdown, Math.min(500, remaining));
+
+      startTimer = setTimeout(
+        updateCountdown,
+        Math.min(500, remaining)
+      );
     }
 
     updateCountdown();
@@ -514,7 +755,9 @@
         table: "game_states",
         filter: "room_id=eq." + roomId
       }, payload => {
-        if (payload.new?.user_id === opponentUid) drawOpponent(payload.new);
+        if (payload.new?.user_id === opponentUid) {
+          drawOpponent(payload.new);
+        }
       })
       .subscribe();
 
@@ -544,7 +787,8 @@
     stopGame();
 
     showScreen("gameScreen");
-    $("gameTitle").textContent = mode === "multi" ? "オンライン対戦" : "ソロプレイ";
+    $("gameTitle").textContent =
+      mode === "multi" ? "オンライン対戦" : "ソロプレイ";
     $("opponentWrap").classList.toggle("hidden", mode !== "multi");
 
     game = {
@@ -578,29 +822,38 @@
 
   function shuffleBag() {
     const pieces = Object.keys(SHAPES);
+
     for (let i = pieces.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [pieces[i], pieces[j]] = [pieces[j], pieces[i]];
     }
+
     return pieces;
   }
 
   function fillQueue() {
-    while (game.queue.length < 7) game.queue.push(...shuffleBag());
+    while (game.queue.length < 7) {
+      game.queue.push(...shuffleBag());
+    }
   }
 
   function spawnPiece() {
     fillQueue();
+
     const type = game.queue.shift();
+
     game.current = {
       type,
       matrix: SHAPES[type].map(row => row.slice()),
       x: 3,
       y: 0
     };
+
     game.canHold = true;
 
-    if (collides(game.current, 0, 0, game.current.matrix)) endGame();
+    if (collides(game.current, 0, 0, game.current.matrix)) {
+      endGame();
+    }
   }
 
   function collides(piece, dx, dy, matrix) {
@@ -615,6 +868,7 @@
         if (by >= 0 && game.board[by][bx]) return true;
       }
     }
+
     return false;
   }
 
@@ -636,13 +890,16 @@
     for (let y = 0; y < piece.matrix.length; y++) {
       for (let x = 0; x < piece.matrix[y].length; x++) {
         if (!piece.matrix[y][x]) continue;
+
         const by = piece.y + y;
         const bx = piece.x + x;
+
         if (by >= 0) game.board[by][bx] = piece.type;
       }
     }
 
     let cleared = 0;
+
     game.board = game.board.filter(row => {
       if (row.every(Boolean)) {
         cleared++;
@@ -670,14 +927,21 @@
 
   function rotateMatrix(matrix, clockwise) {
     const n = matrix.length;
-    const output = Array.from({ length: n }, () => Array(n).fill(0));
+    const output = Array.from(
+      { length: n },
+      () => Array(n).fill(0)
+    );
 
     for (let y = 0; y < n; y++) {
       for (let x = 0; x < n; x++) {
-        if (clockwise) output[x][n - 1 - y] = matrix[y][x];
-        else output[n - 1 - x][y] = matrix[y][x];
+        if (clockwise) {
+          output[x][n - 1 - y] = matrix[y][x];
+        } else {
+          output[n - 1 - x][y] = matrix[y][x];
+        }
       }
     }
+
     return output;
   }
 
@@ -710,12 +974,26 @@
     }
   }
 
+  // 下矢印キーで1マスずつ落とす
+  function softDrop() {
+    if (!game || game.over) return;
+
+    if (!collides(game.current, 0, 1, game.current.matrix)) {
+      game.current.y++;
+      drawAll();
+      publishState();
+    } else {
+      lockPiece();
+    }
+  }
+
   function hardDrop() {
     if (!game || game.over) return;
 
     while (!collides(game.current, 0, 1, game.current.matrix)) {
       game.current.y++;
     }
+
     playSound(120, 0.1);
     lockPiece();
   }
@@ -734,7 +1012,10 @@
         x: 3,
         y: 0
       };
-      if (collides(game.current, 0, 0, game.current.matrix)) endGame();
+
+      if (collides(game.current, 0, 0, game.current.matrix)) {
+        endGame();
+      }
     } else {
       game.hold = oldType;
       spawnPiece();
@@ -748,8 +1029,13 @@
 
   window.addEventListener("keydown", event => {
     const allowed = [
-      "ArrowLeft", "ArrowRight", "ArrowUp",
-      "Backslash", "Slash", "ShiftRight"
+      "ArrowLeft",
+      "ArrowRight",
+      "ArrowUp",
+      "ArrowDown",
+      "Backslash",
+      "Slash",
+      "ShiftRight"
     ];
 
     if (!allowed.includes(event.code) || !game || game.over) return;
@@ -757,11 +1043,12 @@
     event.preventDefault();
 
     if (event.code === "ArrowLeft") move(-1);
-    if (event.code === "ArrowRight") move(1);
-    if (event.code === "ArrowUp") rotate(true);
-    if (event.code === "Backslash") rotate(false);
-    if (event.code === "Slash") hardDrop();
-    if (event.code === "ShiftRight") holdPiece();
+    else if (event.code === "ArrowRight") move(1);
+    else if (event.code === "ArrowUp") rotate(true);
+    else if (event.code === "ArrowDown") softDrop();
+    else if (event.code === "Backslash") rotate(false);
+    else if (event.code === "Slash") hardDrop();
+    else if (event.code === "ShiftRight") holdPiece();
   });
 
   function drawAll() {
@@ -803,8 +1090,10 @@
     for (let y = 0; y < 20; y++) {
       for (let x = 0; x < 10; x++) {
         const type = board[y]?.[x];
+
         ctx.fillStyle = type ? COLORS[type] : "#0a0d14";
         ctx.fillRect(x * cell, y * cell, cell, cell);
+
         ctx.strokeStyle = "#252c3a";
         ctx.strokeRect(x * cell, y * cell, cell, cell);
       }
@@ -813,6 +1102,7 @@
 
   function drawMini(canvas, type) {
     const ctx = canvas.getContext("2d");
+
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     if (!type) return;
@@ -825,8 +1115,10 @@
     for (let y = 0; y < matrix.length; y++) {
       for (let x = 0; x < matrix[y].length; x++) {
         if (!matrix[y][x]) continue;
+
         ctx.fillStyle = COLORS[type];
         ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+
         ctx.strokeStyle = "#111";
         ctx.strokeRect(ox + x * cell, oy + y * cell, cell, cell);
       }
@@ -858,6 +1150,7 @@
     }
 
     clearTimeout(sendTimer);
+
     sendTimer = setTimeout(async () => {
       if (game !== currentGame) return;
 
@@ -868,9 +1161,13 @@
         score: currentGame.score,
         game_over: currentGame.over,
         updated_at: new Date().toISOString()
-      }, { onConflict: "room_id,user_id" });
+      }, {
+        onConflict: "room_id,user_id"
+      });
 
-      if (error) console.warn("盤面同期エラー:", error.message);
+      if (error) {
+        console.warn("盤面同期エラー:", error.message);
+      }
     }, 120);
   }
 
@@ -878,11 +1175,13 @@
     if (!game || game.over) return;
 
     game.over = true;
+
     if (tickTimer) clearInterval(tickTimer);
     tickTimer = null;
 
     drawAll();
     publishState();
+
     alert("ゲームオーバー！ スコア: " + game.score);
 
     if (game.saved) return;
@@ -890,22 +1189,30 @@
 
     if (isGuest) {
       const stats = getLocalStats();
+
       stats.best_score = Math.max(stats.best_score || 0, game.score);
       stats.games_played = (stats.games_played || 0) + 1;
       stats.total_lines = (stats.total_lines || 0) + game.lines;
+
       setLocalStats(stats);
     } else {
       const { error } = await db.rpc("record_game", {
         p_score: game.score,
         p_lines: game.lines
       });
-      if (error) console.warn("スコア保存エラー:", error.message);
+
+      if (error) {
+        console.warn("スコア保存エラー:", error.message);
+      }
     }
   }
 
   function playSound(frequency, duration) {
     try {
-      audio ||= new (window.AudioContext || window.webkitAudioContext)();
+      audio ||= new (
+        window.AudioContext || window.webkitAudioContext
+      )();
+
       if (audio.state === "suspended") audio.resume();
 
       const oscillator = audio.createOscillator();
@@ -913,6 +1220,7 @@
 
       oscillator.type = "square";
       oscillator.frequency.value = frequency;
+
       gain.gain.setValueAtTime(0.045, audio.currentTime);
       gain.gain.exponentialRampToValueAtTime(
         0.001,
@@ -932,9 +1240,12 @@
   if (sessionData.session) {
     user = sessionData.session.user;
     isGuest = !user.email;
+
     displayName =
       user.user_metadata?.username ||
-      (isGuest ? "Guest-" + user.id.slice(0, 6) : user.email.split("@")[0]);
+      (isGuest
+        ? "Guest-" + user.id.slice(0, 6)
+        : user.email.split("@")[0]);
 
     await enterHome();
   }
