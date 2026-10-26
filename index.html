@@ -117,8 +117,8 @@
   }
 
   .game-over-notice {
-    margin: 8px auto;
-    padding: 14px;
+    margin: 0;
+    padding: 12px;
     color: #fff;
     border: 1px solid #ff35d3;
     border-radius: 10px;
@@ -165,9 +165,7 @@
     width: 100%;
   }
 
-  .join-controls button {
-    white-space: nowrap;
-  }
+  .join-controls button { white-space: nowrap; }
 
   .room-summary {
     display: grid;
@@ -244,9 +242,7 @@
     font-weight: 700;
   }
 
-  .room-actions {
-    justify-content: space-between;
-  }
+  .room-actions { justify-content: space-between; }
 
   .request-notice {
     display: flex;
@@ -259,51 +255,82 @@
     background: #17233b;
   }
 
-  .request-notice.hidden {
-    display: none !important;
-  }
-
-  .request-message {
-    flex: 1 1 100%;
-  }
-
-  .request-notice button {
-    min-width: 76px;
-  }
+  .request-notice.hidden { display: none !important; }
+  .request-message { flex: 1 1 100%; }
+  .request-notice button { min-width: 76px; }
 
   /* ゲーム画面 */
+  #gameScreen {
+    width: min(100%, 1100px);
+    text-align: center;
+  }
+
+  #countdown { margin: 8px auto; }
+
+  .game-layout {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr) 150px;
+    align-items: start;
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  .game-tools {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    text-align: center;
+  }
+
+  .mini-pieces {
+    display: grid;
+    gap: 8px;
+    padding: 8px;
+    border: 1px solid #344967;
+    border-radius: 10px;
+    background: rgba(11, 16, 32, .72);
+  }
+
+  .control-help {
+    display: grid;
+    gap: 5px;
+    padding: 8px 5px;
+    color: #aabbd4;
+    font-size: .76rem;
+    text-align: left;
+  }
+
+  .control-help kbd {
+    padding: 1px 4px;
+    font-size: .74rem;
+  }
+
   .boards {
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    gap: clamp(8px, 2vw, 24px);
-    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
   }
 
   .board-wrap {
+    flex: 1 1 0;
     min-width: 0;
     text-align: center;
   }
 
   .board-card {
-    padding: 8px;
+    padding: 6px;
     border: 1px solid #344967;
     border-radius: 12px;
     background: rgba(11, 16, 32, .72);
   }
 
-  .board-heading {
-    margin-bottom: 4px;
-  }
+  .board-heading { margin-bottom: 4px; }
 
-  /*
-    盤面は描画領域を1:2に固定。
-    外枠はborderではなくinset shadowで付けるため、
-    300×600の描画領域が変形せず、10×20のマスが正方形になる。
-  */
   canvas:not(.mini) {
     display: block;
-    width: min(300px, 42vw, max(100px, calc((100dvh - 300px) / 2)));
+    width: min(300px, 21vw, max(90px, calc((100dvh - 220px) / 2)));
     height: auto;
     aspect-ratio: 1 / 2;
     margin: 6px auto;
@@ -313,14 +340,6 @@
     box-shadow:
       inset 0 0 0 2px #6885a5,
       0 0 12px #00eaff35;
-  }
-
-  .side {
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-    margin: 6px;
-    font-size: .9rem;
   }
 
   canvas.mini {
@@ -334,9 +353,15 @@
     box-shadow: none;
   }
 
-  #opponentBoard {
-    opacity: .95;
+  #opponentBoard { opacity: .95; }
+
+  .game-tools-right .game-over-notice {
+    font-size: .84rem;
+    text-align: center;
   }
+
+  .game-tools-right .game-over-notice h2 { font-size: 1.1rem; }
+  .game-tools-right #gameHomeBtn { width: 100%; }
 
   kbd {
     padding: 2px 6px;
@@ -345,9 +370,6 @@
     background: #202a43;
     box-shadow: 0 0 6px #00eaff25;
   }
-
-  #gameScreen { text-align: center; }
-  #gameScreen > button { margin-top: 4px; }
 
   @media (max-height: 650px) {
     body { padding: 6px; }
@@ -365,7 +387,7 @@
     }
 
     canvas:not(.mini) {
-      width: min(300px, 42vw, max(100px, calc((100dvh - 230px) / 2)));
+      width: min(300px, 21vw, max(80px, calc((100dvh - 180px) / 2)));
     }
 
     canvas.mini {
@@ -373,34 +395,93 @@
       height: 58px;
     }
 
-    .side { margin: 3px; }
+    .control-help { gap: 3px; }
   }
 
-  @media (max-width: 520px) {
+  /* スマホ・狭い画面 */
+  @media (max-width: 700px) {
     .panel { padding: 12px; }
 
-    .player-grid {
-      grid-template-columns: 1fr;
+    .player-grid { grid-template-columns: 1fr; }
+
+    .join-controls { grid-template-columns: 1fr; }
+    .join-controls button { width: 100%; }
+
+    .game-layout {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-areas:
+        "boards boards"
+        "left right";
+      gap: 8px;
     }
 
-    .join-controls {
-      grid-template-columns: 1fr;
+    .game-layout .boards {
+      grid-area: boards;
+      flex-wrap: nowrap;
+      gap: 5px;
     }
 
-    .join-controls button {
-      width: 100%;
+    .game-tools-left { grid-area: left; }
+    .game-tools-right { grid-area: right; }
+
+    .game-layout canvas:not(.mini) {
+      width: min(37vw, max(76px, calc((100dvh - 290px) / 2)));
     }
 
-    .boards { gap: 6px; }
-
-    canvas:not(.mini) {
-      width: min(42vw, max(100px, calc((100dvh - 320px) / 2)));
+    .game-layout:not(.is-multi) .board-wrap {
+      flex: 1 1 100%;
     }
 
-    canvas.mini {
-      width: 76px;
-      height: 54px;
+    .game-layout:not(.is-multi) canvas:not(.mini) {
+      width: min(300px, 55vw, max(90px, calc((100dvh - 290px) / 2)));
     }
+
+    .mini-pieces {
+      display: flex;
+      justify-content: space-around;
+      gap: 4px;
+    }
+
+    .game-tools canvas.mini {
+      width: 70px;
+      height: 52px;
+    }
+
+    .control-help {
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 6px;
+      font-size: .68rem;
+    }
+
+    .control-help kbd {
+      padding: 1px 3px;
+      font-size: .68rem;
+    }
+
+    .game-tools-right .game-over-notice {
+      padding: 8px;
+      font-size: .76rem;
+    }
+
+    .game-tools-right .game-over-notice h2 { font-size: 1rem; }
+  }
+
+  @media (max-width: 380px) {
+    body { padding: 5px; }
+
+    .panel { padding: 9px; }
+
+    .game-layout canvas:not(.mini) {
+      width: min(35vw, max(70px, calc((100dvh - 280px) / 2)));
+    }
+
+    .game-layout:not(.is-multi) canvas:not(.mini) {
+      width: min(280px, 52vw, max(85px, calc((100dvh - 280px) / 2)));
+    }
+
+    .control-help { font-size: .62rem; }
+    .control-help kbd { font-size: .62rem; }
   }
 </style>
 </head>
@@ -475,54 +556,63 @@
   <h2 id="gameTitle">ゲーム</h2>
   <div id="countdown" class="notice hidden"></div>
 
-  <div class="boards">
-    <div class="board-wrap">
-      <div class="board-card">
-        <h3 class="board-heading">自分</h3>
-        <div id="myScore">Score: 0</div>
-        <canvas id="myBoard" width="300" height="600"></canvas>
+  <div id="gameLayout" class="game-layout">
+    <!-- 左側：ホールド、次のブロック、操作説明 -->
+    <aside class="game-tools game-tools-left">
+      <div class="mini-pieces">
+        <div>
+          HOLD<br>
+          <canvas id="holdCanvas" class="mini" width="120" height="90"></canvas>
+        </div>
+        <div>
+          NEXT<br>
+          <canvas id="nextCanvas" class="mini" width="120" height="90"></canvas>
+        </div>
+      </div>
 
-        <div class="side">
-          <div>
-            HOLD<br>
-            <canvas id="holdCanvas" class="mini" width="120" height="90"></canvas>
-          </div>
-          <div>
-            NEXT<br>
-            <canvas id="nextCanvas" class="mini" width="120" height="90"></canvas>
-          </div>
+      <div class="control-help">
+        <div>左右移動 <kbd>←</kbd> <kbd>→</kbd></div>
+        <div>ソフトダウン <kbd>↓</kbd></div>
+        <div>右回転 <kbd>↑</kbd></div>
+        <div>左回転 <kbd>\</kbd></div>
+        <div>ハードドロップ <kbd>/</kbd></div>
+        <div>ホールド <kbd>右Shift</kbd></div>
+        <div>リトライ <kbd>R</kbd></div>
+      </div>
+    </aside>
+
+    <!-- 中央：盤面 -->
+    <div class="boards">
+      <div class="board-wrap">
+        <div class="board-card">
+          <h3 class="board-heading">自分</h3>
+          <div id="myScore">Score: 0</div>
+          <canvas id="myBoard" width="300" height="600"></canvas>
+        </div>
+      </div>
+
+      <div id="opponentWrap" class="board-wrap hidden">
+        <div class="board-card">
+          <h3 id="opponentName" class="board-heading">相手</h3>
+          <div id="opponentScore">Score: 0</div>
+          <canvas id="opponentBoard" width="300" height="600"></canvas>
+          <p class="muted">相手の盤面（リアルタイム）</p>
         </div>
       </div>
     </div>
 
-    <div id="opponentWrap" class="board-wrap hidden">
-      <div class="board-card">
-        <h3 id="opponentName" class="board-heading">相手</h3>
-        <div id="opponentScore">Score: 0</div>
-        <canvas id="opponentBoard" width="300" height="600"></canvas>
-        <p class="muted">相手の盤面（リアルタイム）</p>
+    <!-- 右側：ゲームオーバー表示、ホームへ戻る -->
+    <aside class="game-tools game-tools-right">
+      <div id="gameOverNotice" class="game-over-notice hidden">
+        <h2>ゲームオーバー</h2>
+        <div id="finalScore"></div>
+        <p class="muted">Rキー、またはボタンでリトライできます。</p>
+        <button id="retryBtn">リトライ</button>
       </div>
-    </div>
+
+      <button id="gameHomeBtn">ホームに戻る</button>
+    </aside>
   </div>
-
-  <div id="gameOverNotice" class="game-over-notice hidden">
-    <h2>ゲームオーバー</h2>
-    <div id="finalScore"></div>
-    <p class="muted">Rキー、またはボタンでリトライできます。</p>
-    <button id="retryBtn">リトライ</button>
-  </div>
-
-  <p class="muted">
-    左右移動 <kbd>←</kbd><kbd>→</kbd>　
-    ソフトダウン <kbd>↓</kbd>　
-    右回転 <kbd>↑</kbd>　
-    左回転 <kbd>\</kbd>　
-    ハードドロップ <kbd>/</kbd>　
-    ホールド <kbd>右Shift</kbd>　
-    リトライ <kbd>R</kbd>
-  </p>
-
-  <button id="gameHomeBtn">ホームに戻る</button>
 </section>
 
 <script>
@@ -1073,6 +1163,7 @@
 
   function startSolo() {
     $("opponentWrap").classList.add("hidden");
+    $("gameLayout").classList.remove("is-multi");
     $("gameTitle").textContent = "ソロプレイ";
     startGame("solo", null);
   }
@@ -1081,6 +1172,8 @@
     stopGame();
     $("gameOverNotice").classList.add("hidden");
     $("finalScore").textContent = "";
+
+    $("gameLayout").classList.toggle("is-multi", mode === "multi");
 
     showScreen("gameScreen");
     $("gameTitle").textContent =
