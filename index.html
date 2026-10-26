@@ -557,19 +557,8 @@
   <div id="countdown" class="notice hidden"></div>
 
   <div id="gameLayout" class="game-layout">
-    <!-- 左側：ホールド、次のブロック、操作説明 -->
+    <!-- 左側：操作説明 -->
     <aside class="game-tools game-tools-left">
-      <div class="mini-pieces">
-        <div>
-          HOLD<br>
-          <canvas id="holdCanvas" class="mini" width="120" height="90"></canvas>
-        </div>
-        <div>
-          NEXT<br>
-          <canvas id="nextCanvas" class="mini" width="120" height="90"></canvas>
-        </div>
-      </div>
-
       <div class="control-help">
         <div>左右移動 <kbd>←</kbd> <kbd>→</kbd></div>
         <div>ソフトダウン <kbd>↓</kbd></div>
@@ -578,6 +567,7 @@
         <div>ハードドロップ <kbd>/</kbd></div>
         <div>ホールド <kbd>右Shift</kbd></div>
         <div>リトライ <kbd>R</kbd></div>
+        <div>ホームボタン表示/非表示 <kbd>Esc</kbd></div>
       </div>
     </aside>
 
@@ -601,8 +591,19 @@
       </div>
     </div>
 
-    <!-- 右側：ゲームオーバー表示、ホームへ戻る -->
+    <!-- 右側：HOLD、NEXT、ゲームオーバー、ホームへ戻る -->
     <aside class="game-tools game-tools-right">
+      <div class="mini-pieces">
+        <div>
+          HOLD<br>
+          <canvas id="holdCanvas" class="mini" width="120" height="90"></canvas>
+        </div>
+        <div>
+          NEXT<br>
+          <canvas id="nextCanvas" class="mini" width="120" height="90"></canvas>
+        </div>
+      </div>
+
       <div id="gameOverNotice" class="game-over-notice hidden">
         <h2>ゲームオーバー</h2>
         <div id="finalScore"></div>
@@ -610,7 +611,7 @@
         <button id="retryBtn">リトライ</button>
       </div>
 
-      <button id="gameHomeBtn">ホームに戻る</button>
+      <button id="gameHomeBtn" class="hidden">ホームに戻る</button>
     </aside>
   </div>
 </section>
@@ -865,6 +866,7 @@
     stopGame();
     await cleanupRealtime();
     room = null;
+    $("gameHomeBtn").classList.add("hidden");
     showScreen("homeScreen");
   };
 
@@ -1172,6 +1174,7 @@
     stopGame();
     $("gameOverNotice").classList.add("hidden");
     $("finalScore").textContent = "";
+    $("gameHomeBtn").classList.add("hidden");
 
     $("gameLayout").classList.toggle("is-multi", mode === "multi");
 
@@ -1443,6 +1446,16 @@
 
   window.addEventListener("keydown", event => {
     if (!game) return;
+
+    // Escでホームボタンを表示・非表示に切り替える
+    if (
+      event.key === "Escape" &&
+      !$("gameScreen").classList.contains("hidden")
+    ) {
+      event.preventDefault();
+      $("gameHomeBtn").classList.toggle("hidden");
+      return;
+    }
 
     const isRetryKey =
       event.key.toLowerCase() === "r" ||
