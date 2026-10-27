@@ -90,12 +90,25 @@
     background: #17233b;
   }
 
+  /*
+   * 初期値は1列。
+   * マルチプレイ時だけ .multi-layout を付けて2列にします。
+   */
   .game-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     align-items: start;
     margin-top: 12px;
+  }
+
+  .game-layout.multi-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .game-layout.solo-layout .board-card {
+    width: min(100%, 460px);
+    justify-self: center;
   }
 
   .board-card {
@@ -127,12 +140,31 @@
 
   .help { color: #aabbd4; font-size: .9rem; }
 
+  @media (max-width: 700px) {
+    .game-layout.multi-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   @media (max-width: 600px) {
-    .panel { padding: 12px; }
-    .game-layout { gap: 6px; }
-    .board-card { padding: 4px; }
+    body {
+      padding: 8px;
+      place-items: start center;
+    }
+
+    .panel {
+      width: 100%;
+      max-height: calc(100dvh - 16px);
+      padding: 12px;
+    }
+
+    .board-card { padding: 6px; }
     .board-card h3 { font-size: .9rem; }
     .room-actions { grid-template-columns: 1fr; }
+
+    .row button {
+      flex: 1 1 auto;
+    }
   }
 </style>
 </head>
@@ -222,7 +254,7 @@
   <h2 id="gameTitle">ゲーム</h2>
   <div id="countdown" class="hidden"></div>
 
-  <div class="game-layout">
+  <div id="gameLayout" class="game-layout solo-layout">
     <div class="board-card">
       <h3>自分</h3>
       <div id="myScore">Score: 0</div>
@@ -804,6 +836,8 @@
         : (currentRoom.host_name || "相手");
 
     $("opponentCard").classList.remove("hidden");
+    $("gameLayout").classList.remove("solo-layout");
+    $("gameLayout").classList.add("multi-layout");
     $("gameTitle").textContent = "オンライン対戦";
     showScreen("gameScreen");
 
@@ -849,6 +883,8 @@
   function startSolo() {
     stopGame();
     $("opponentCard").classList.add("hidden");
+    $("gameLayout").classList.remove("multi-layout");
+    $("gameLayout").classList.add("solo-layout");
     $("gameTitle").textContent = "ソロプレイ";
     showScreen("gameScreen");
 
