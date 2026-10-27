@@ -261,6 +261,7 @@
 
   /* ゲーム画面 */
   #gameScreen {
+    position: relative;
     width: min(100%, 1100px);
     text-align: center;
   }
@@ -361,7 +362,6 @@
   }
 
   .game-tools-right .game-over-notice h2 { font-size: 1.1rem; }
-  .game-tools-right #gameHomeBtn { width: 100%; }
 
   kbd {
     padding: 2px 6px;
@@ -369,6 +369,23 @@
     border-radius: 4px;
     background: #202a43;
     box-shadow: 0 0 6px #00eaff25;
+  }
+
+  /* Escキーで表示する一時停止メニュー */
+  .pause-menu {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 12px;
+    background: rgba(8, 9, 20, .92);
+    border-radius: 14px;
+  }
+
+  .pause-menu button {
+    width: min(260px, 80%);
   }
 
   @media (max-height: 650px) {
@@ -567,7 +584,7 @@
         <div>ハードドロップ <kbd>/</kbd></div>
         <div>ホールド <kbd>右Shift</kbd></div>
         <div>リトライ <kbd>R</kbd></div>
-        <div>ホームボタン表示/非表示 <kbd>Esc</kbd></div>
+        <div>一時停止メニュー <kbd>Esc</kbd></div>
       </div>
     </aside>
 
@@ -591,7 +608,7 @@
       </div>
     </div>
 
-    <!-- 右側：HOLD、NEXT、ゲームオーバー、ホームへ戻る -->
+    <!-- 右側：HOLD、NEXT、ゲームオーバー -->
     <aside class="game-tools game-tools-right">
       <div class="mini-pieces">
         <div>
@@ -610,9 +627,14 @@
         <p class="muted">Rキー、またはボタンでリトライできます。</p>
         <button id="retryBtn">リトライ</button>
       </div>
-
-      <button id="gameHomeBtn" class="hidden">ホームに戻る</button>
     </aside>
+  </div>
+
+  <!-- Escキーで表示するメニュー -->
+  <div id="pauseMenu" class="pause-menu hidden">
+    <h2>一時停止</h2>
+    <button id="resumeBtn">ゲームを続ける</button>
+    <button id="gameHomeBtn">ホームに戻る</button>
   </div>
 </section>
 
@@ -866,7 +888,7 @@
     stopGame();
     await cleanupRealtime();
     room = null;
-    $("gameHomeBtn").classList.add("hidden");
+    $("pauseMenu").classList.add("hidden");
     showScreen("homeScreen");
   };
 
@@ -1172,9 +1194,9 @@
 
   function startGame(mode, roomId) {
     stopGame();
+    $("pauseMenu").classList.add("hidden");
     $("gameOverNotice").classList.add("hidden");
     $("finalScore").textContent = "";
-    $("gameHomeBtn").classList.add("hidden");
 
     $("gameLayout").classList.toggle("is-multi", mode === "multi");
 
@@ -1202,6 +1224,7 @@
       hold: null,
       canHold: true,
       over: false,
+      paused: false,
       saved: false
     };
 
@@ -1216,6 +1239,22 @@
     publishState();
     playSound(440, 0.035);
   }
+
+  function setPaused(paused) {
+    if (!game || game.over) return;
+
+    game.paused = paused;
+    $("pauseMenu").classList.toggle("hidden", !paused);
+
+    if (paused) {
+      if (tickTimer) clearInterval(tickTimer);
+      tickTimer = null;
+    } else if (!tickTimer) {
+      tickTimer = setInterval(tick, 700);
+    }
+  }
+
+  $("resumeBtn").onclick = () => setPaused(false);
 
   function retryGame() {
     if (!game?.over) return;
@@ -1287,7 +1326,7 @@
   }
 
   function tick() {
-    if (!game || game.over) return;
+    if (!game || game.over || game.paused) return;
 
     if (!collides(game.current, 0, 1, game.current.matrix)) {
       game.current.y++;
@@ -1362,7 +1401,7 @@
   }
 
   function rotate(clockwise) {
-    if (!game || game.over) return;
+    if (!game || game.over || game.paused) return;
 
     const piece = game.current;
     const rotated = rotateMatrix(piece.matrix, clockwise);
@@ -1380,7 +1419,7 @@
   }
 
   function move(dx) {
-    if (!game || game.over) return;
+    if (!game || game.over || game.paused) return;
 
     if (!collides(game.current, dx, 0, game.current.matrix)) {
       game.current.x += dx;
@@ -1391,7 +1430,7 @@
   }
 
   function softDrop() {
-    if (!game || game.over) return;
+    if (!game || game.over || game.paused) return;
 
     if (!collides(game.current, 0, 1, game.current.matrix)) {
       game.current.y++;
@@ -1403,7 +1442,7 @@
   }
 
   function hardDrop() {
-    if (!game || game.over) return;
+    if (!game || game.over || game.paused) return;
 
     while (!collides(game.current, 0, 1, game.current.matrix)) {
       game.current.y++;
@@ -1414,7 +1453,7 @@
   }
 
   function holdPiece() {
-    if (!game || game.over || !game.canHold) return;
+    if (!game || game.over || game.paused || !game.canHold) return;
 
     const oldType = game.current.type;
 
@@ -1447,13 +1486,14 @@
   window.addEventListener("keydown", event => {
     if (!game) return;
 
-    // Escでホームボタンを表示・非表示に切り替える
+    // Escで一時停止メニューを表示・非表示にする
     if (
       event.key === "Escape" &&
-      !$("gameScreen").classList.contains("hidden")
+      !$("gameScreen").classList.contains("hidden") &&
+      !game.over
     ) {
       event.preventDefault();
-      $("gameHomeBtn").classList.toggle("hidden");
+      setPaused(!game.paused);
       return;
     }
 
@@ -1467,7 +1507,7 @@
       return;
     }
 
-    if (game.over) return;
+    if (game.over || game.paused) return;
 
     const isLeftRotate =
       event.code === "Backslash" ||
@@ -1730,6 +1770,7 @@
     drawAll();
     $("finalScore").textContent = "スコア: " + finishedGame.score;
     $("gameOverNotice").classList.remove("hidden");
+    $("pauseMenu").classList.add("hidden");
     publishState();
 
     if (finishedGame.saved) return;
