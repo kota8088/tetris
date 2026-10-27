@@ -5,20 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tetlis Online</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
   :root {
     color-scheme: dark;
     font-family: system-ui, sans-serif;
-    color: #effcff;
     background: #080914;
+    color: #effcff;
+    --cyan: #00f0ff;
+    --panel: rgba(17, 21, 42, .96);
   }
 
   * { box-sizing: border-box; }
 
   body {
     margin: 0;
+    min-height: 100vh;
     min-height: 100dvh;
-    padding: 12px;
+    padding: 10px;
+    overflow: hidden;
     display: grid;
     place-items: center;
     background:
@@ -36,149 +41,481 @@
   }
 
   button {
-    color: #eaffff;
     cursor: pointer;
+    color: #eaffff;
     background: linear-gradient(135deg, #142942, #25204b);
+    box-shadow: 0 0 10px #00d9ff25, inset 0 0 8px #00d9ff12;
+    transition: .15s ease;
   }
 
-  button:hover { border-color: #00f0ff; }
-  button:disabled { opacity: .5; cursor: not-allowed; }
+  button:hover {
+    border-color: var(--cyan);
+    box-shadow: 0 0 14px #00eaff80;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+    opacity: .45;
+    box-shadow: none;
+  }
 
   input {
-    width: 100%;
+    max-width: 100%;
     color: white;
     background: #0b1020;
+    border-color: #465477;
+    outline: none;
+  }
+
+  input:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 10px #00eaff70;
   }
 
   .panel {
     width: min(100%, 1000px);
-    max-height: calc(100dvh - 24px);
+    max-height: calc(100dvh - 20px);
+    margin: 0 auto;
+    padding: clamp(12px, 2.5vh, 22px);
     overflow: auto;
-    padding: 18px;
+    background: var(--panel);
     border: 1px solid #3b6280;
     border-radius: 14px;
-    background: rgba(17, 21, 42, .96);
-    box-shadow: 0 0 28px #00d9ff25;
+    box-shadow:
+      0 0 16px #00d9ff25,
+      0 0 36px #c500ff18,
+      inset 0 0 18px #15224655;
   }
 
-  .stack { display: grid; gap: 12px; }
-  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .hidden { display: none !important; }
+
+  .row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .stack { display: grid; gap: 10px; }
+
+  h1, h2, h3 {
+    margin: 0;
+    color: #dffcff;
+    text-shadow: 0 0 12px #00eaff80;
+  }
+
+  p { margin: 4px 0; }
   .muted { color: #aabbd4; }
 
-  h1, h2, h3 { margin: 0; color: #dffcff; }
-  label { display: grid; gap: 5px; }
-
   .notice {
-    padding: 12px;
+    padding: 10px;
     white-space: pre-line;
     border: 1px solid #374766;
     border-radius: 9px;
     background: #111a30;
+    box-shadow: inset 0 0 12px #00d9ff0c;
   }
 
-  .room-actions {
+  .game-over-notice {
+    margin: 0;
+    padding: 12px;
+    color: #fff;
+    border: 1px solid #ff35d3;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #421538, #211330);
+    box-shadow: 0 0 18px #ff35d355;
+  }
+
+  .game-over-notice h2 {
+    margin-bottom: 6px;
+    color: #ff8be7;
+    text-shadow: 0 0 12px #ff35d399;
+  }
+
+  label { display: grid; gap: 5px; }
+
+  /* マルチプレイ画面 */
+  .room-intro {
+    padding: 12px;
+    border: 1px solid #354c70;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #151f38, #11172a);
+  }
+
+  .room-controls {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .room-create-button {
+    width: 100%;
+    min-height: 46px;
+    font-weight: 700;
+  }
+
+  .join-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  .join-controls input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .join-controls button { white-space: nowrap; }
+
+  .room-summary {
+    display: grid;
+    gap: 12px;
+  }
+
+  .room-topline {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .room-id {
+    overflow-wrap: anywhere;
+    color: var(--cyan);
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+
+  .room-status {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 4px 10px;
+    border: 1px solid #54708f;
+    border-radius: 999px;
+    background: #17243a;
+    font-size: .9rem;
+    font-weight: 700;
+  }
+
+  .room-status.is-waiting {
+    color: #ffe28a;
+    border-color: #a18135;
+    background: #332a18;
+  }
+
+  .room-status.is-playing {
+    color: #8effc5;
+    border-color: #398b69;
+    background: #143126;
+  }
+
+  .player-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
 
-  .invite-box {
+  .player-card {
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid #3e587b;
+    border-radius: 10px;
+    background: linear-gradient(145deg, #172139, #11182b);
+  }
+
+  .player-card.is-empty {
+    border-style: dashed;
+    color: #9baac0;
+    background: #101627;
+  }
+
+  .player-label {
+    margin-bottom: 4px;
+    color: #9fb3cf;
+    font-size: .82rem;
+  }
+
+  .player-name {
+    overflow-wrap: anywhere;
+    font-weight: 700;
+  }
+
+  .room-actions { justify-content: space-between; }
+
+  .request-notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
     padding: 12px;
     border: 1px solid #587398;
     border-radius: 10px;
     background: #17233b;
   }
 
-  /*
-   * 初期値は1列。
-   * マルチプレイ時だけ .multi-layout を付けて2列にします。
-   */
+  .request-notice.hidden { display: none !important; }
+  .request-message { flex: 1 1 100%; }
+  .request-notice button { min-width: 76px; }
+
+  /* ゲーム画面 */
+  #gameScreen {
+    position: relative;
+    width: min(100%, 1100px);
+    text-align: center;
+  }
+
+  #countdown { margin: 8px auto; }
+
   .game-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    grid-template-columns: 120px minmax(0, 1fr) 150px;
     align-items: start;
-    margin-top: 12px;
+    gap: 12px;
+    margin-top: 10px;
   }
 
-  .game-layout.multi-layout {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .game-tools {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    text-align: center;
   }
 
-  .game-layout.solo-layout .board-card {
-    width: min(100%, 460px);
-    justify-self: center;
+  .mini-pieces {
+    display: grid;
+    gap: 8px;
+    padding: 8px;
+    border: 1px solid #344967;
+    border-radius: 10px;
+    background: rgba(11, 16, 32, .72);
+  }
+
+  .control-help {
+    display: grid;
+    gap: 5px;
+    padding: 8px 5px;
+    color: #aabbd4;
+    font-size: .76rem;
+    text-align: left;
+  }
+
+  .control-help kbd {
+    padding: 1px 4px;
+    font-size: .74rem;
+  }
+
+  .boards {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .board-wrap {
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: center;
   }
 
   .board-card {
-    min-width: 0;
-    padding: 8px;
-    text-align: center;
+    padding: 6px;
     border: 1px solid #344967;
     border-radius: 12px;
-    background: #0b1020;
+    background: rgba(11, 16, 32, .72);
   }
 
-  canvas.board {
+  .board-heading { margin-bottom: 4px; }
+
+  canvas:not(.mini) {
     display: block;
-    width: min(100%, 300px);
+    width: min(300px, 21vw, max(90px, calc((100dvh - 220px) / 2)));
     height: auto;
-    margin: 8px auto;
     aspect-ratio: 1 / 2;
+    margin: 6px auto;
+    padding: 0;
+    border: 0;
     background: #070a12;
-    box-shadow: inset 0 0 0 2px #6885a5;
+    box-shadow:
+      inset 0 0 0 2px #6885a5,
+      0 0 12px #00eaff35;
   }
 
-  #countdown {
-    margin: 12px auto;
-    font-size: 2rem;
-    font-weight: 800;
+  canvas.mini {
+    display: block;
+    width: 100px;
+    height: 72px;
+    aspect-ratio: auto;
+    margin: 4px auto;
+    background: #070a12;
+    border: 1px solid #465a7a;
+    box-shadow: none;
+  }
+
+  #opponentBoard { opacity: .95; }
+
+  .game-tools-right .game-over-notice {
+    font-size: .84rem;
     text-align: center;
-    color: #00f0ff;
   }
 
-  .help { color: #aabbd4; font-size: .9rem; }
+  .game-tools-right .game-over-notice h2 { font-size: 1.1rem; }
 
-  @media (max-width: 700px) {
-    .game-layout.multi-layout {
-      grid-template-columns: minmax(0, 1fr);
-    }
+  kbd {
+    padding: 2px 6px;
+    border: 1px solid #536b8a;
+    border-radius: 4px;
+    background: #202a43;
+    box-shadow: 0 0 6px #00eaff25;
   }
 
-  @media (max-width: 600px) {
-    body {
-      padding: 8px;
-      place-items: start center;
-    }
+  /* Escキーで表示する一時停止メニュー */
+  .pause-menu {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 12px;
+    background: rgba(8, 9, 20, .92);
+    border-radius: 14px;
+  }
+
+  .pause-menu button {
+    width: min(260px, 80%);
+  }
+
+  @media (max-height: 650px) {
+    body { padding: 6px; }
 
     .panel {
-      width: 100%;
-      max-height: calc(100dvh - 16px);
-      padding: 12px;
+      max-height: calc(100dvh - 12px);
+      padding: 10px;
     }
 
-    .board-card { padding: 6px; }
-    .board-card h3 { font-size: .9rem; }
-    .room-actions { grid-template-columns: 1fr; }
+    .stack { gap: 7px; }
 
-    .row button {
-      flex: 1 1 auto;
+    button, input {
+      min-height: 36px;
+      padding: 6px 10px;
     }
+
+    canvas:not(.mini) {
+      width: min(300px, 21vw, max(80px, calc((100dvh - 180px) / 2)));
+    }
+
+    canvas.mini {
+      width: 82px;
+      height: 58px;
+    }
+
+    .control-help { gap: 3px; }
+  }
+
+  /* スマホ・狭い画面 */
+  @media (max-width: 700px) {
+    .panel { padding: 12px; }
+
+    .player-grid { grid-template-columns: 1fr; }
+
+    .join-controls { grid-template-columns: 1fr; }
+    .join-controls button { width: 100%; }
+
+    .game-layout {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-areas:
+        "boards boards"
+        "left right";
+      gap: 8px;
+    }
+
+    .game-layout .boards {
+      grid-area: boards;
+      flex-wrap: nowrap;
+      gap: 5px;
+    }
+
+    .game-tools-left { grid-area: left; }
+    .game-tools-right { grid-area: right; }
+
+    .game-layout canvas:not(.mini) {
+      width: min(37vw, max(76px, calc((100dvh - 290px) / 2)));
+    }
+
+    .game-layout:not(.is-multi) .board-wrap {
+      flex: 1 1 100%;
+    }
+
+    .game-layout:not(.is-multi) canvas:not(.mini) {
+      width: min(300px, 55vw, max(90px, calc((100dvh - 290px) / 2)));
+    }
+
+    .mini-pieces {
+      display: flex;
+      justify-content: space-around;
+      gap: 4px;
+    }
+
+    .game-tools canvas.mini {
+      width: 70px;
+      height: 52px;
+    }
+
+    .control-help {
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 6px;
+      font-size: .68rem;
+    }
+
+    .control-help kbd {
+      padding: 1px 3px;
+      font-size: .68rem;
+    }
+
+    .game-tools-right .game-over-notice {
+      padding: 8px;
+      font-size: .76rem;
+    }
+
+    .game-tools-right .game-over-notice h2 { font-size: 1rem; }
+  }
+
+  @media (max-width: 380px) {
+    body { padding: 5px; }
+
+    .panel { padding: 9px; }
+
+    .game-layout canvas:not(.mini) {
+      width: min(35vw, max(70px, calc((100dvh - 280px) / 2)));
+    }
+
+    .game-layout:not(.is-multi) canvas:not(.mini) {
+      width: min(280px, 52vw, max(85px, calc((100dvh - 280px) / 2)));
+    }
+
+    .control-help { font-size: .62rem; }
+    .control-help kbd { font-size: .62rem; }
   }
 </style>
 </head>
+
 <body>
 
 <section id="authScreen" class="panel stack">
   <h1>Tetlis Online</h1>
   <p class="muted">アカウントでログインするか、ゲストとしてプレイできます。</p>
 
-  <label>ユーザー名（ID）
+  <label>
+    ユーザー名（ID）
     <input id="username" autocomplete="username" maxlength="32">
   </label>
 
-  <label>パスワード
+  <label>
+    パスワード
     <input id="password" type="password" autocomplete="current-password">
   </label>
 
@@ -191,26 +528,6 @@
   <div id="authMessage" class="notice muted"></div>
 </section>
 
-<section id="signupScreen" class="panel stack hidden">
-  <h1>アカウント作成</h1>
-  <p class="muted">マルチプレイにはアカウントが必要です。</p>
-
-  <label>ユーザー名（ID）
-    <input id="signupUsername" autocomplete="username" maxlength="32">
-  </label>
-
-  <label>パスワード
-    <input id="signupPassword" type="password" autocomplete="new-password">
-  </label>
-
-  <div class="row">
-    <button id="createAccountBtn">アカウントを作成</button>
-    <button id="signupBackBtn">戻る</button>
-  </div>
-
-  <div id="signupMessage" class="notice muted"></div>
-</section>
-
 <section id="homeScreen" class="panel stack hidden">
   <h1>ホーム</h1>
   <div id="userInfo" class="muted"></div>
@@ -219,98 +536,152 @@
   <div class="row">
     <button id="soloBtn">ソロプレイ</button>
     <button id="multiBtn">マルチプレイ</button>
+    <button id="switchAccountBtn" class="hidden">アカウントへ切替・データ同期</button>
     <button id="logoutBtn">ログアウト</button>
   </div>
 </section>
 
 <section id="roomScreen" class="panel stack hidden">
   <h2>オンライン対戦</h2>
-  <p class="muted">ユーザーIDで招待するか、ランダム検索で対戦相手を探します。</p>
 
-  <div class="notice stack">
-    <strong>ユーザーIDで招待</strong>
-    <input id="targetUid" placeholder="相手のSupabaseユーザーID（UUID）">
-    <button id="inviteBtn">対戦リクエストを送る</button>
+  <div class="room-intro">
+    <p>ルームを作成するか、相手から共有されたルームIDを入力してください。</p>
   </div>
 
-  <div class="notice stack">
-    <strong>ランダム検索</strong>
-    <div id="searchMessage" class="muted">検索して対戦相手を探します。</div>
-    <div class="row">
-      <button id="searchBtn">ランダム検索を開始</button>
-      <button id="cancelSearchBtn" class="hidden">検索をキャンセル</button>
+  <div class="room-controls">
+    <button id="createRoomBtn" class="room-create-button">＋ 新規ルームを作成</button>
+
+    <div class="join-controls">
+      <input id="roomIdInput" placeholder="参加するルームID" autocomplete="off">
+      <button id="joinRoomBtn">IDで参加</button>
     </div>
   </div>
 
-  <div id="incomingInvite" class="invite-box hidden"></div>
-  <div id="roomInfo" class="notice muted">対戦相手を選んでください。</div>
+  <div id="roomInfo" class="notice muted">
+    ルームを作成、または参加してください。
+  </div>
 
-  <div class="row">
-    <button id="backHomeBtn">ホームに戻る</button>
+  <div id="requestNotice" class="request-notice hidden"></div>
+
+  <div class="row room-actions">
+    <button id="requestBtn" disabled>対戦リクエストを送る</button>
+    <button id="roomHomeBtn">ホームに戻る</button>
   </div>
 </section>
 
 <section id="gameScreen" class="panel hidden">
   <h2 id="gameTitle">ゲーム</h2>
-  <div id="countdown" class="hidden"></div>
+  <div id="countdown" class="notice hidden"></div>
 
-  <div id="gameLayout" class="game-layout solo-layout">
-    <div class="board-card">
-      <h3>自分</h3>
-      <div id="myScore">Score: 0</div>
-      <canvas id="myBoard" class="board" width="300" height="600"></canvas>
+  <div id="gameLayout" class="game-layout">
+    <!-- 左側：操作説明 -->
+    <aside class="game-tools game-tools-left">
+      <div class="control-help">
+        <div>左右移動 <kbd>←</kbd> <kbd>→</kbd></div>
+        <div>ソフトダウン <kbd>↓</kbd></div>
+        <div>右回転 <kbd>↑</kbd></div>
+        <div>左回転 <kbd>\</kbd></div>
+        <div>ハードドロップ <kbd>/</kbd></div>
+        <div>ホールド <kbd>右Shift</kbd></div>
+        <div>リトライ <kbd>R</kbd></div>
+        <div>一時停止メニュー <kbd>Esc</kbd></div>
+      </div>
+    </aside>
+
+    <!-- 中央：盤面 -->
+    <div class="boards">
+      <div class="board-wrap">
+        <div class="board-card">
+          <h3 class="board-heading">自分</h3>
+          <div id="myScore">Score: 0</div>
+          <canvas id="myBoard" width="300" height="600"></canvas>
+        </div>
+      </div>
+
+      <div id="opponentWrap" class="board-wrap hidden">
+        <div class="board-card">
+          <h3 id="opponentName" class="board-heading">相手</h3>
+          <div id="opponentScore">Score: 0</div>
+          <canvas id="opponentBoard" width="300" height="600"></canvas>
+          <p class="muted">相手の盤面（リアルタイム）</p>
+        </div>
+      </div>
     </div>
 
-    <div id="opponentCard" class="board-card hidden">
-      <h3 id="opponentName">相手</h3>
-      <div id="opponentScore">Score: 0</div>
-      <canvas id="opponentBoard" class="board" width="300" height="600"></canvas>
-    </div>
+    <!-- 右側：HOLD、NEXT、ゲームオーバー -->
+    <aside class="game-tools game-tools-right">
+      <div class="mini-pieces">
+        <div>
+          HOLD<br>
+          <canvas id="holdCanvas" class="mini" width="120" height="90"></canvas>
+        </div>
+        <div>
+          NEXT<br>
+          <canvas id="nextCanvas" class="mini" width="120" height="90"></canvas>
+        </div>
+      </div>
+
+      <div id="gameOverNotice" class="game-over-notice hidden">
+        <h2>ゲームオーバー</h2>
+        <div id="finalScore"></div>
+        <p class="muted">Rキー、またはボタンでリトライできます。</p>
+        <button id="retryBtn">リトライ</button>
+      </div>
+    </aside>
   </div>
 
-  <p class="help">
-    ← → 移動 / ↓ ソフトドロップ / ↑ 回転 / Space ハードドロップ /
-    Shift ホールド / Esc 一時停止 / R リトライ
-  </p>
-
-  <div id="gameMessage" class="notice hidden"></div>
-  <div class="row">
-    <button id="gameBackBtn">ホームに戻る</button>
+  <!-- Escキーで表示するメニュー -->
+  <div id="pauseMenu" class="pause-menu hidden">
+    <h2>一時停止</h2>
+    <button id="resumeBtn">ゲームを続ける</button>
+    <button id="gameHomeBtn">ホームに戻る</button>
   </div>
 </section>
 
 <script>
 (async () => {
   const $ = id => document.getElementById(id);
-  const screens = [
-    "authScreen",
-    "signupScreen",
-    "homeScreen",
-    "roomScreen",
-    "gameScreen"
-  ];
+  const screens = ["authScreen", "homeScreen", "roomScreen", "gameScreen"];
+
+  const showScreen = id => screens.forEach(
+    screen => $(screen).classList.toggle("hidden", screen !== id)
+  );
 
   const LOCAL_KEY = "tetlis_guest_stats_v1";
-
-  const showScreen = id => {
-    screens.forEach(screen => {
-      $(screen).classList.toggle("hidden", screen !== id);
-    });
-  };
-
   let db;
+
+  try {
+    const response = await fetch("/api/config", { cache: "no-store" });
+    const config = await response.json();
+
+    if (!response.ok) {
+      throw new Error(config.error || "設定を取得できません。");
+    }
+
+    if (!window.supabase?.createClient) {
+      throw new Error("Supabase SDK を読み込めません。");
+    }
+
+    db = window.supabase.createClient(config.url, config.api);
+  } catch (error) {
+    $("authMessage").textContent =
+      "Supabase 設定エラー: " + error.message +
+      "（Vercel の環境変数と /api/config.js を確認してください）";
+    return;
+  }
+
   let user = null;
   let isGuest = false;
   let displayName = "Guest";
   let room = null;
   let roomChannel = null;
   let gameChannel = null;
-  let invitePoll = null;
-  let searchPoll = null;
-  let countdownTimer = null;
+  let opponentUid = null;
   let game = null;
   let tickTimer = null;
   let sendTimer = null;
+  let startTimer = null;
+  let audio = null;
 
   const COLORS = {
     I: "#00f0f0",
@@ -323,44 +694,16 @@
   };
 
   const SHAPES = {
-    I: [
-      [0,0,0,0],
-      [1,1,1,1],
-      [0,0,0,0],
-      [0,0,0,0]
-    ],
-    O: [
-      [1,1],
-      [1,1]
-    ],
-    T: [
-      [0,1,0],
-      [1,1,1],
-      [0,0,0]
-    ],
-    S: [
-      [0,1,1],
-      [1,1,0],
-      [0,0,0]
-    ],
-    Z: [
-      [1,1,0],
-      [0,1,1],
-      [0,0,0]
-    ],
-    J: [
-      [1,0,0],
-      [1,1,1],
-      [0,0,0]
-    ],
-    L: [
-      [0,0,1],
-      [1,1,1],
-      [0,0,0]
-    ]
+    I: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+    O: [[1,1],[1,1]],
+    T: [[0,1,0],[1,1,1],[0,0,0]],
+    S: [[0,1,1],[1,1,0],[0,0,0]],
+    Z: [[1,1,0],[0,1,1],[0,0,0]],
+    J: [[1,0,0],[1,1,1],[0,0,0]],
+    L: [[0,0,1],[1,1,1],[0,0,0]]
   };
 
-  function localStats() {
+  function getLocalStats() {
     try {
       return JSON.parse(localStorage.getItem(LOCAL_KEY)) || {
         best_score: 0,
@@ -376,9 +719,17 @@
     }
   }
 
+  function setLocalStats(stats) {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(stats));
+  }
+
+  function validUsername(name) {
+    return /^[a-z0-9_-]{3,32}$/.test(name);
+  }
+
   async function refreshStats() {
     if (isGuest) {
-      const stats = localStats();
+      const stats = getLocalStats();
       $("statsInfo").textContent =
         `ゲスト統計 — ベスト: ${stats.best_score} / ` +
         `プレイ: ${stats.games_played} / ライン: ${stats.total_lines}`;
@@ -391,8 +742,7 @@
       .maybeSingle();
 
     if (error) {
-      $("statsInfo").textContent =
-        "統計を読み込めません: " + error.message;
+      $("statsInfo").textContent = "統計を読み込めません: " + error.message;
       return;
     }
 
@@ -407,94 +757,82 @@
       `プレイ: ${stats.games_played} / ライン: ${stats.total_lines}`;
   }
 
+  async function migrateGuestStats() {
+    const stats = getLocalStats();
+
+    if (!stats.best_score && !stats.games_played && !stats.total_lines) {
+      return;
+    }
+
+    const { error } = await db.rpc("merge_local_stats", {
+      p_best_score: stats.best_score || 0,
+      p_games_played: stats.games_played || 0,
+      p_total_lines: stats.total_lines || 0
+    });
+
+    if (error) throw error;
+    localStorage.removeItem(LOCAL_KEY);
+  }
+
   async function enterHome() {
     showScreen("homeScreen");
-    $("userInfo").textContent =
-      displayName + (isGuest ? "（ゲスト）" : "");
+    $("userInfo").textContent = displayName + (isGuest ? "（ゲスト）" : "");
+    $("switchAccountBtn").classList.toggle("hidden", !isGuest);
     await refreshStats();
-    startInvitePolling();
   }
 
-  function validUsername(name) {
-    return /^[a-z0-9_-]{3,32}$/.test(name);
-  }
-
-  async function authWithPassword(
-    signUp,
-    usernameId = "username",
-    passwordId = "password",
-    messageId = "authMessage"
-  ) {
-    const name = $(usernameId).value.trim().toLowerCase();
-    const password = $(passwordId).value;
-    const message = $(messageId);
+  async function authWithPassword(signUp) {
+    const name = $("username").value.trim().toLowerCase();
+    const password = $("password").value;
 
     if (!validUsername(name)) {
-      message.textContent =
+      $("authMessage").textContent =
         "ユーザー名は英数字、_、- の3〜32文字で入力してください。";
       return;
     }
 
     if (password.length < 6) {
-      message.textContent = "パスワードは6文字以上にしてください。";
+      $("authMessage").textContent = "パスワードは6文字以上にしてください。";
       return;
     }
 
-    message.textContent = "処理中…";
-    const email = name + "@tetlis.com";
+    $("authMessage").textContent = "処理中…";
 
+    const email = name + "@tetlis.com";
     const result = signUp
       ? await db.auth.signUp({
           email,
           password,
-          options: {
-            data: { username: name }
-          }
+          options: { data: { username: name } }
         })
-      : await db.auth.signInWithPassword({
-          email,
-          password
-        });
+      : await db.auth.signInWithPassword({ email, password });
 
     if (result.error) {
-      message.textContent = result.error.message;
+      $("authMessage").textContent = result.error.message;
       return;
     }
 
     if (!result.data.session) {
-      message.textContent =
-        "登録しました。メール確認が有効な場合は、確認後にログインしてください。";
+      $("authMessage").textContent =
+        "登録しました。メール確認を有効にしている場合は、Supabase Auth の設定を確認してください。";
       return;
     }
 
     user = result.data.user;
     isGuest = false;
     displayName = name;
+
+    try {
+      await migrateGuestStats();
+    } catch (error) {
+      $("authMessage").textContent = "統計の移行に失敗しました: " + error.message;
+    }
+
     await enterHome();
   }
 
   $("loginBtn").onclick = () => authWithPassword(false);
-
-  $("signupBtn").onclick = () => {
-    $("signupMessage").textContent = "";
-    $("signupUsername").value = $("username").value;
-    $("signupPassword").value = $("password").value;
-    showScreen("signupScreen");
-  };
-
-  $("createAccountBtn").onclick = () => {
-    authWithPassword(
-      true,
-      "signupUsername",
-      "signupPassword",
-      "signupMessage"
-    );
-  };
-
-  $("signupBackBtn").onclick = () => {
-    $("signupMessage").textContent = "";
-    showScreen(user ? "homeScreen" : "authScreen");
-  };
+  $("signupBtn").onclick = () => authWithPassword(true);
 
   $("guestBtn").onclick = async () => {
     $("authMessage").textContent = "ゲストセッションを作成中…";
@@ -503,7 +841,7 @@
 
     if (error) {
       $("authMessage").textContent =
-        "匿名ログインに失敗しました。SupabaseでAnonymous sign-insを有効にしてください: " +
+        "匿名ログインに失敗しました。Supabase Auth の Anonymous sign-ins を有効にしてください: " +
         error.message;
       return;
     }
@@ -511,88 +849,59 @@
     user = data.user;
     isGuest = true;
     displayName = "Guest-" + user.id.slice(0, 6);
+
     await enterHome();
   };
 
-  $("logoutBtn").onclick = async () => {
-    await cleanupRealtime();
-    clearInterval(invitePoll);
-    clearInterval(searchPoll);
-
-    invitePoll = null;
-    searchPoll = null;
-
+  $("switchAccountBtn").onclick = async () => {
     await db.auth.signOut();
+    user = null;
+    isGuest = false;
+    $("authMessage").textContent =
+      "アカウント作成またはログインを行うと、ゲスト統計をアカウントへ移行します。";
+    showScreen("authScreen");
+  };
 
+  $("logoutBtn").onclick = async () => {
+    stopGame();
+    await cleanupRealtime();
+    await db.auth.signOut();
     user = null;
     room = null;
-    isGuest = false;
-    displayName = "Guest";
-
     showScreen("authScreen");
   };
 
   $("soloBtn").onclick = startSolo;
 
   $("multiBtn").onclick = () => {
-    if (isGuest) {
-      $("signupMessage").textContent =
-        "マルチプレイを利用するにはアカウント作成が必要です。";
-      showScreen("signupScreen");
-      return;
-    }
-
     showScreen("roomScreen");
-    $("roomInfo").textContent = "対戦相手を選んでください。";
+    clearRoomUI();
   };
 
-  $("backHomeBtn").onclick = async () => {
-    await cancelSearch();
+  $("roomHomeBtn").onclick = async () => {
     await cleanupRealtime();
     room = null;
     showScreen("homeScreen");
   };
 
-  $("gameBackBtn").onclick = async () => {
+  $("gameHomeBtn").onclick = async () => {
     stopGame();
     await cleanupRealtime();
     room = null;
+    $("pauseMenu").classList.add("hidden");
     showScreen("homeScreen");
   };
 
-  async function cleanupRealtime() {
-    clearTimeout(sendTimer);
-    clearInterval(countdownTimer);
-
-    if (roomChannel) {
-      await db.removeChannel(roomChannel);
-    }
-
-    if (gameChannel) {
-      await db.removeChannel(gameChannel);
-    }
-
-    roomChannel = null;
-    gameChannel = null;
+  function clearRoomUI() {
+    $("roomInfo").textContent = "ルームを作成、または参加してください。";
+    $("roomInfo").classList.add("muted");
+    $("requestNotice").replaceChildren();
+    $("requestNotice").classList.add("hidden");
+    $("requestBtn").disabled = true;
   }
 
-  $("inviteBtn").onclick = async () => {
-    if (isGuest) {
-      $("signupMessage").textContent =
-        "マルチプレイを利用するにはアカウント作成が必要です。";
-      showScreen("signupScreen");
-      return;
-    }
-
-    const target = $("targetUid").value.trim();
-
-    if (!/^[0-9a-f-]{36}$/i.test(target)) {
-      alert("相手のSupabaseユーザーID（UUID）を入力してください。");
-      return;
-    }
-
-    const { data, error } = await db.rpc("invite_user", {
-      p_target_uid: target,
+  $("createRoomBtn").onclick = async () => {
+    const { data, error } = await db.rpc("create_room", {
       p_name: displayName
     });
 
@@ -601,104 +910,43 @@
       return;
     }
 
+    $("roomIdInput").value = data;
     await openRoom(data);
   };
 
-  async function startInvitePolling() {
-    clearInterval(invitePoll);
-    invitePoll = null;
+  $("joinRoomBtn").onclick = async () => {
+    const id = $("roomIdInput").value.trim();
 
-    if (isGuest) return;
-
-    async function checkInvites() {
-      if (!user || isGuest) return;
-
-      const { data, error } = await db.from("rooms")
-        .select("*")
-        .eq("guest_uid", user.id)
-        .eq("status", "waiting")
-        .eq("request_status", "pending")
-        .neq("requester_uid", user.id)
-        .order("created_at", { ascending: false })
-        .limit(1);
-
-      if (!error && data?.length && !room) {
-        await openRoom(data[0].id);
-      }
-    }
-
-    await checkInvites();
-    invitePoll = setInterval(checkInvites, 2500);
-  }
-
-  $("searchBtn").onclick = beginRandomSearch;
-  $("cancelSearchBtn").onclick = cancelSearch;
-
-  async function beginRandomSearch() {
-    if (isGuest) {
-      $("signupMessage").textContent =
-        "マルチプレイを利用するにはアカウント作成が必要です。";
-      showScreen("signupScreen");
+    if (!id) {
+      alert("ルームIDを入力してください。");
       return;
     }
 
-    if (searchPoll) return;
+    const { error } = await db.rpc("join_room", {
+      p_room_id: id,
+      p_name: displayName
+    });
 
-    $("searchBtn").classList.add("hidden");
-    $("cancelSearchBtn").classList.remove("hidden");
-    $("searchMessage").textContent =
-      "対戦相手を検索中…この画面を開いた相手と接続します。";
-
-    async function poll() {
-      const { data, error } = await db.rpc("matchmaking_join", {
-        p_name: displayName
-      });
-
-      if (error) {
-        $("searchMessage").textContent =
-          "検索エラー: " + error.message;
-        await cancelSearch();
-        return;
-      }
-
-      if (data) {
-        clearInterval(searchPoll);
-        searchPoll = null;
-        $("searchMessage").textContent =
-          "相手が見つかりました。接続しています…";
-        $("cancelSearchBtn").classList.add("hidden");
-        await openRoom(data);
-      }
+    if (error) {
+      alert(error.message);
+      return;
     }
 
-    await poll();
+    await openRoom(id);
+  };
 
-    if (!searchPoll) {
-      searchPoll = setInterval(poll, 1800);
-    }
-  }
+  async function cleanupRealtime() {
+    clearTimeout(sendTimer);
+    clearTimeout(startTimer);
 
-  async function cancelSearch() {
-    clearInterval(searchPoll);
-    searchPoll = null;
+    if (roomChannel) await db.removeChannel(roomChannel);
+    if (gameChannel) await db.removeChannel(gameChannel);
 
-    if (user && !isGuest) {
-      await db.rpc("matchmaking_cancel");
-    }
-
-    $("searchBtn").classList.remove("hidden");
-    $("cancelSearchBtn").classList.add("hidden");
-    $("searchMessage").textContent = "検索をキャンセルしました。";
+    roomChannel = null;
+    gameChannel = null;
   }
 
   async function openRoom(id) {
-    if (isGuest) {
-      $("signupMessage").textContent =
-        "マルチプレイを利用するにはアカウント作成が必要です。";
-      showScreen("signupScreen");
-      return;
-    }
-
     await cleanupRealtime();
 
     const { data, error } = await db.from("rooms")
@@ -707,9 +955,7 @@
       .single();
 
     if (error) {
-      $("roomInfo").textContent =
-        "ルームを読み込めません: " + error.message;
-      showScreen("roomScreen");
+      alert(error.message);
       return;
     }
 
@@ -735,51 +981,108 @@
     }
   }
 
-  function handleRoomUpdate(updated) {
-    if (isGuest || !user) return;
+  function makePlayerCard(label, name, empty = false) {
+    const card = document.createElement("div");
+    card.className = "player-card" + (empty ? " is-empty" : "");
 
-    room = updated;
+    const playerLabel = document.createElement("div");
+    playerLabel.className = "player-label";
+    playerLabel.textContent = label;
 
-    const host = room.host_name || "ホスト";
-    const guest = room.guest_name || "ゲスト";
+    const playerName = document.createElement("div");
+    playerName.className = "player-name";
+    playerName.textContent = name;
 
-    $("roomInfo").textContent =
-      `ルームID: ${room.id}\n` +
-      `ホスト: ${host}\n` +
-      `ゲスト: ${guest}\n` +
-      `状態: ${room.status}`;
+    card.append(playerLabel, playerName);
+    return card;
+  }
 
-    const inviteBox = $("incomingInvite");
-    inviteBox.replaceChildren();
-    inviteBox.classList.add("hidden");
+  function handleRoomUpdate(updatedRoom) {
+    room = updatedRoom;
 
-    const isInvitee = room.guest_uid === user.id;
-    const hasPendingInvite =
-      room.status === "waiting" &&
-      room.request_status === "pending" &&
-      room.requester_uid !== user.id;
+    const info = $("roomInfo");
+    info.replaceChildren();
+    info.classList.remove("muted");
 
-    if (hasPendingInvite && isInvitee) {
-      inviteBox.classList.remove("hidden");
+    const summary = document.createElement("div");
+    summary.className = "room-summary";
 
-      const text = document.createElement("p");
-      text.textContent = `${host} から対戦リクエストが届きました。`;
+    const topLine = document.createElement("div");
+    topLine.className = "room-topline";
 
-      const accept = document.createElement("button");
-      accept.textContent = "許可";
-      accept.onclick = () => respondToMatch(true);
+    const roomId = document.createElement("div");
+    roomId.className = "room-id";
+    roomId.textContent = "ルームID: " + room.id;
 
-      const reject = document.createElement("button");
-      reject.textContent = "拒否";
-      reject.onclick = () => respondToMatch(false);
+    const status = document.createElement("span");
+    status.className = "room-status";
+    status.textContent = room.status === "playing"
+      ? "対戦中"
+      : room.status === "waiting"
+        ? "対戦待ち"
+        : room.status;
 
-      inviteBox.append(text, accept, reject);
-    } else if (
-      room.requester_uid === user.id &&
-      room.status === "waiting"
-    ) {
-      $("roomInfo").textContent +=
-        "\n対戦リクエストを送信しました。相手の承認を待っています。";
+    status.classList.add(
+      room.status === "playing" ? "is-playing" : "is-waiting"
+    );
+
+    topLine.append(roomId, status);
+
+    const players = document.createElement("div");
+    players.className = "player-grid";
+
+    players.append(
+      makePlayerCard("ホスト", room.host_name || "ホスト"),
+      room.guest_uid
+        ? makePlayerCard("ゲスト", room.guest_name || "ゲスト")
+        : makePlayerCard("ゲスト", "参加者を待っています…", true)
+    );
+
+    summary.append(topLine, players);
+    info.append(summary);
+
+    $("requestBtn").disabled =
+      !room.guest_uid ||
+      room.status !== "waiting" ||
+      room.request_status === "pending";
+
+    const notice = $("requestNotice");
+    notice.replaceChildren();
+    notice.classList.add("hidden");
+
+    if (room.request_status === "pending") {
+      notice.classList.remove("hidden");
+
+      const message = document.createElement("div");
+      message.className = "request-message";
+
+      if (room.requester_uid === user.id) {
+        message.textContent =
+          "対戦リクエストを送信しました。相手の承認を待っています。";
+        notice.append(message);
+      } else {
+        const requesterName = room.requester_uid === room.host_uid
+          ? room.host_name
+          : (room.guest_name || "ゲスト");
+
+        message.textContent =
+          `${requesterName} から対戦リクエストが届きました。`;
+        notice.append(message);
+
+        const accept = document.createElement("button");
+        accept.textContent = "許可";
+        accept.onclick = () => respondToMatch(true);
+
+        const reject = document.createElement("button");
+        reject.textContent = "拒否";
+        reject.onclick = () => respondToMatch(false);
+
+        notice.append(accept, reject);
+      }
+    } else if (room.request_status === "rejected") {
+      notice.textContent =
+        "対戦リクエストは拒否されました。待機状態に戻りました。";
+      notice.classList.remove("hidden");
     }
 
     if (room.status === "playing") {
@@ -787,131 +1090,133 @@
     }
   }
 
+  $("requestBtn").onclick = async () => {
+    if (!room) return;
+
+    const { error } = await db.rpc("request_match", {
+      p_room_id: room.id
+    });
+
+    if (error) alert(error.message);
+  };
+
   async function respondToMatch(accept) {
-    if (!room || isGuest) return;
+    if (!room) return;
 
     const { error } = await db.rpc("respond_match", {
       p_room_id: room.id,
       p_accept: accept
     });
 
-    if (error) {
-      alert(error.message);
-      return;
-    }
-
-    if (!accept) {
-      $("incomingInvite").classList.add("hidden");
-      $("roomInfo").textContent = "リクエストを拒否しました。";
-    }
+    if (error) alert(error.message);
   }
 
-  let startingRoomId = null;
-
   function beginMultiplayer(currentRoom) {
-    if (isGuest) {
-      $("signupMessage").textContent =
-        "マルチプレイを利用するにはアカウント作成が必要です。";
-      showScreen("signupScreen");
+    if (game?.mode === "multi" && game.roomId === currentRoom.id) {
       return;
     }
 
-    if (
-      game?.mode === "multi" &&
-      game.roomId === currentRoom.id
-    ) {
-      return;
-    }
-
-    if (startingRoomId === currentRoom.id) return;
-    startingRoomId = currentRoom.id;
-
-    const opponentUid = user.id === currentRoom.host_uid
+    opponentUid = user.id === currentRoom.host_uid
       ? currentRoom.guest_uid
       : currentRoom.host_uid;
 
-    $("opponentName").textContent =
-      user.id === currentRoom.host_uid
-        ? (currentRoom.guest_name || "相手")
-        : (currentRoom.host_name || "相手");
-
-    $("opponentCard").classList.remove("hidden");
-    $("gameLayout").classList.remove("solo-layout");
-    $("gameLayout").classList.add("multi-layout");
-    $("gameTitle").textContent = "オンライン対戦";
-    showScreen("gameScreen");
+    $("opponentName").textContent = user.id === currentRoom.host_uid
+      ? (currentRoom.guest_name || "ゲスト")
+      : currentRoom.host_name;
 
     const startAt = currentRoom.start_at
       ? new Date(currentRoom.start_at).getTime()
-      : Date.now() + 3000;
+      : Date.now();
 
-    runCountdown(startAt, () => {
-      startingRoomId = null;
-      startGame("multi", currentRoom.id, opponentUid);
-    });
-  }
+    clearTimeout(startTimer);
+    $("countdown").classList.remove("hidden");
 
-  function runCountdown(startAt, callback) {
-    clearInterval(countdownTimer);
+    function updateCountdown() {
+      const remaining = startAt - Date.now();
 
-    const el = $("countdown");
-    el.classList.remove("hidden");
-
-    let previous = null;
-
-    function update() {
-      const remain = Math.max(0, startAt - Date.now());
-      const value = Math.ceil(remain / 1000);
-
-      if (value > 0) {
-        if (value !== previous) {
-          el.textContent = String(value);
-          previous = value;
-        }
-      } else {
-        clearInterval(countdownTimer);
-        countdownTimer = null;
-        el.classList.add("hidden");
-        callback();
+      if (remaining <= 0) {
+        $("countdown").classList.add("hidden");
+        startGame("multi", currentRoom.id);
+        subscribeGameStates(currentRoom.id);
+        return;
       }
+
+      $("countdown").textContent =
+        `対戦開始まで ${Math.ceil(remaining / 1000)} 秒`;
+
+      startTimer = setTimeout(
+        updateCountdown,
+        Math.min(500, remaining)
+      );
     }
 
-    update();
-    countdownTimer = setInterval(update, 50);
+    updateCountdown();
+  }
+
+  async function subscribeGameStates(roomId) {
+    if (gameChannel) {
+      await db.removeChannel(gameChannel);
+    }
+
+    gameChannel = db.channel("game-" + roomId)
+      .on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table: "game_states",
+        filter: "room_id=eq." + roomId
+      }, payload => {
+        if (payload.new?.user_id === opponentUid) {
+          drawOpponent(payload.new);
+        }
+      })
+      .subscribe();
+
+    const { data } = await db.from("game_states")
+      .select("*")
+      .eq("room_id", roomId)
+      .eq("user_id", opponentUid)
+      .maybeSingle();
+
+    if (data) drawOpponent(data);
+  }
+
+  function drawOpponent(row) {
+    $("opponentScore").textContent = "Score: " + (row.score || 0);
+    drawBoard($("opponentBoard"), row.board || []);
   }
 
   function startSolo() {
-    stopGame();
-    $("opponentCard").classList.add("hidden");
-    $("gameLayout").classList.remove("multi-layout");
-    $("gameLayout").classList.add("solo-layout");
+    $("opponentWrap").classList.add("hidden");
+    $("gameLayout").classList.remove("is-multi");
     $("gameTitle").textContent = "ソロプレイ";
-    showScreen("gameScreen");
-
-    runCountdown(Date.now() + 3000, () => {
-      startGame("solo", null, null);
-    });
+    startGame("solo", null);
   }
 
-  async function startGame(mode, roomId, opponentUid) {
-    if (mode === "multi" && isGuest) {
-      $("signupMessage").textContent =
-        "マルチプレイを利用するにはアカウント作成が必要です。";
-      showScreen("signupScreen");
-      return;
-    }
-
+  function startGame(mode, roomId) {
     stopGame();
-    $("gameMessage").classList.add("hidden");
+    $("pauseMenu").classList.add("hidden");
+    $("gameOverNotice").classList.add("hidden");
+    $("finalScore").textContent = "";
+
+    $("gameLayout").classList.toggle("is-multi", mode === "multi");
+
+    showScreen("gameScreen");
+    $("gameTitle").textContent =
+      mode === "multi" ? "オンライン対戦" : "ソロプレイ";
+    $("opponentWrap").classList.toggle("hidden", mode !== "multi");
+
+    if (mode === "multi") {
+      drawBoard(
+        $("opponentBoard"),
+        Array.from({ length: 20 }, () => Array(10).fill(null))
+      );
+      $("opponentScore").textContent = "Score: 0";
+    }
 
     game = {
       mode,
       roomId,
-      opponentUid,
-      board: Array.from(
-        { length: 20 },
-        () => Array(10).fill(null)
-      ),
+      board: Array.from({ length: 20 }, () => Array(10).fill(null)),
       score: 0,
       lines: 0,
       queue: [],
@@ -931,27 +1236,48 @@
       tickTimer = setInterval(tick, 700);
     }
 
-    if (mode === "multi") {
-      await subscribeGameStates(roomId, opponentUid);
-      publishState();
+    publishState();
+    playSound(440, 0.035);
+  }
+
+  function setPaused(paused) {
+    if (!game || game.over) return;
+
+    game.paused = paused;
+    $("pauseMenu").classList.toggle("hidden", !paused);
+
+    if (paused) {
+      if (tickTimer) clearInterval(tickTimer);
+      tickTimer = null;
+    } else if (!tickTimer) {
+      tickTimer = setInterval(tick, 700);
     }
   }
 
+  $("resumeBtn").onclick = () => setPaused(false);
+
+  function retryGame() {
+    if (!game?.over) return;
+    startGame(game.mode, game.roomId);
+  }
+
+  $("retryBtn").onclick = retryGame;
+
   function stopGame() {
-    clearInterval(tickTimer);
+    if (tickTimer) clearInterval(tickTimer);
     tickTimer = null;
     game = null;
   }
 
   function shuffleBag() {
-    const bag = Object.keys(SHAPES);
+    const pieces = Object.keys(SHAPES);
 
-    for (let i = bag.length - 1; i > 0; i--) {
+    for (let i = pieces.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [bag[i], bag[j]] = [bag[j], bag[i]];
+      [pieces[i], pieces[j]] = [pieces[j], pieces[i]];
     }
 
-    return bag;
+    return pieces;
   }
 
   function fillQueue() {
@@ -962,7 +1288,6 @@
 
   function spawnPiece() {
     fillQueue();
-
     const type = game.queue.shift();
 
     game.current = {
@@ -1042,9 +1367,12 @@
       game.board.unshift(Array(10).fill(null));
     }
 
-    if (cleared) {
+    if (cleared > 0) {
       game.score += cleared * 100;
       game.lines += cleared;
+      playSound(880, 0.12);
+    } else {
+      playSound(180, 0.04);
     }
 
     spawnPiece();
@@ -1054,7 +1382,7 @@
 
   function rotateMatrix(matrix, clockwise) {
     const n = matrix.length;
-    const out = Array.from(
+    const output = Array.from(
       { length: n },
       () => Array(n).fill(0)
     );
@@ -1062,14 +1390,14 @@
     for (let y = 0; y < n; y++) {
       for (let x = 0; x < n; x++) {
         if (clockwise) {
-          out[x][n - 1 - y] = matrix[y][x];
+          output[x][n - 1 - y] = matrix[y][x];
         } else {
-          out[n - 1 - x][y] = matrix[y][x];
+          output[n - 1 - x][y] = matrix[y][x];
         }
       }
     }
 
-    return out;
+    return output;
   }
 
   function rotate(clockwise) {
@@ -1082,6 +1410,7 @@
       if (!collides(piece, dx, 0, rotated)) {
         piece.x += dx;
         piece.matrix = rotated;
+        playSound(clockwise ? 600 : 520, 0.045);
         drawAll();
         publishState();
         return;
@@ -1094,6 +1423,7 @@
 
     if (!collides(game.current, dx, 0, game.current.matrix)) {
       game.current.x += dx;
+      playSound(300, 0.025);
       drawAll();
       publishState();
     }
@@ -1118,6 +1448,7 @@
       game.current.y++;
     }
 
+    playSound(120, 0.1);
     lockPiece();
   }
 
@@ -1149,130 +1480,127 @@
     game.canHold = false;
     drawAll();
     publishState();
+    playSound(500, 0.05);
   }
 
   window.addEventListener("keydown", event => {
-    if (event.key === "Escape" || event.code === "Escape") {
-      if (game && !game.over) {
-        event.preventDefault();
-        game.paused = !game.paused;
+    if (!game) return;
 
-        if (game.paused) {
-          clearInterval(tickTimer);
-          tickTimer = null;
-          $("gameMessage").textContent =
-            "一時停止中 — Escで再開";
-          $("gameMessage").classList.remove("hidden");
-        } else {
-          $("gameMessage").classList.add("hidden");
-          tickTimer = setInterval(tick, 700);
-        }
-      }
-
+    // Escで一時停止メニューを表示・非表示にする
+    if (
+      event.key === "Escape" &&
+      !$("gameScreen").classList.contains("hidden") &&
+      !game.over
+    ) {
+      event.preventDefault();
+      setPaused(!game.paused);
       return;
     }
 
-    if (!game) return;
+    const isRetryKey =
+      event.key.toLowerCase() === "r" ||
+      event.code === "KeyR";
 
-    if (game.over && event.key.toLowerCase() === "r") {
+    if (game.over && isRetryKey) {
+      event.preventDefault();
       retryGame();
       return;
     }
 
     if (game.over || game.paused) return;
 
-    if ([
-      "ArrowLeft",
-      "ArrowRight",
-      "ArrowDown",
-      "ArrowUp",
-      " ",
-      "Shift"
-    ].includes(event.key)) {
-      event.preventDefault();
-    }
+    const isLeftRotate =
+      event.code === "Backslash" ||
+      event.code === "IntlYen" ||
+      event.key === "\\" ||
+      event.key === "¥" ||
+      event.keyCode === 220;
 
-    if (event.key === "ArrowLeft") {
-      move(-1);
-    } else if (event.key === "ArrowRight") {
-      move(1);
-    } else if (event.key === "ArrowDown") {
-      softDrop();
-    } else if (event.key === "ArrowUp") {
-      rotate(true);
-    } else if (event.key === " ") {
-      hardDrop();
-    } else if (event.key === "Shift") {
-      holdPiece();
-    }
+    const isHardDrop =
+      event.code === "Slash" ||
+      event.key === "/";
+
+    const isRightShift =
+      event.code === "ShiftRight" ||
+      (event.key === "Shift" &&
+       event.location === KeyboardEvent.DOM_KEY_LOCATION_RIGHT);
+
+    const allowed =
+      ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.code) ||
+      isLeftRotate ||
+      isHardDrop ||
+      isRightShift;
+
+    if (!allowed) return;
+
+    event.preventDefault();
+
+    if (event.code === "ArrowLeft") move(-1);
+    else if (event.code === "ArrowRight") move(1);
+    else if (event.code === "ArrowUp") rotate(true);
+    else if (event.code === "ArrowDown") softDrop();
+    else if (isLeftRotate) rotate(false);
+    else if (isHardDrop) hardDrop();
+    else if (isRightShift) holdPiece();
   });
-
-  function retryGame() {
-    if (!game) return;
-
-    if (game.mode === "solo") {
-      startSolo();
-    } else if (room && !isGuest) {
-      beginMultiplayer(room);
-    }
-  }
 
   function drawAll() {
     if (!game) return;
 
     $("myScore").textContent = "Score: " + game.score;
     drawBoard($("myBoard"), game.board, game.current);
+    drawMini($("holdCanvas"), game.hold);
+    drawMini($("nextCanvas"), game.queue[0]);
   }
 
   function drawBoard(canvas, board, activePiece = null) {
     const ctx = canvas.getContext("2d");
-    const cw = canvas.width / 10;
-    const ch = canvas.height / 20;
+    const cellW = canvas.width / 10;
+    const cellH = canvas.height / 20;
 
-    ctx.fillStyle = "#070a12";
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#0a0d14";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.strokeStyle = "#26344a";
+    ctx.beginPath();
+    ctx.strokeStyle = "#3a4961";
     ctx.lineWidth = 1;
 
     for (let x = 1; x < 10; x++) {
-      ctx.beginPath();
-      ctx.moveTo(x * cw, 0);
-      ctx.lineTo(x * cw, canvas.height);
-      ctx.stroke();
+      const px = x * cellW + 0.5;
+      ctx.moveTo(px, 0);
+      ctx.lineTo(px, canvas.height);
     }
 
     for (let y = 1; y < 20; y++) {
-      ctx.beginPath();
-      ctx.moveTo(0, y * ch);
-      ctx.lineTo(canvas.width, y * ch);
-      ctx.stroke();
+      const py = y * cellH + 0.5;
+      ctx.moveTo(0, py);
+      ctx.lineTo(canvas.width, py);
     }
+
+    ctx.stroke();
 
     for (let y = 0; y < 20; y++) {
       for (let x = 0; x < 10; x++) {
-        if (board[y]?.[x]) {
-          drawBlock(ctx, x, y, board[y][x], cw, ch);
-        }
+        const type = board[y]?.[x];
+        if (type) drawBlock(ctx, x, y, type, cellW, cellH);
       }
     }
 
-    if (activePiece) {
-      const ghost = {
-        ...activePiece,
-        y: activePiece.y
-      };
+    if (!activePiece) return;
 
-      while (!collides(ghost, 0, 1, ghost.matrix)) {
-        ghost.y++;
-      }
+    const ghost = { ...activePiece, y: activePiece.y };
 
-      drawPiece(ctx, ghost, cw, ch, true);
-      drawPiece(ctx, activePiece, cw, ch, false);
+    while (!collides(ghost, 0, 1, ghost.matrix)) {
+      ghost.y++;
     }
+
+    drawPiece(ctx, ghost, cellW, cellH, true);
+    drawPiece(ctx, activePiece, cellW, cellH, false);
   }
 
-  function drawPiece(ctx, piece, cw, ch, ghost) {
+  function drawPiece(ctx, piece, cellW, cellH, isGhost) {
     for (let y = 0; y < piece.matrix.length; y++) {
       for (let x = 0; x < piece.matrix[y].length; x++) {
         if (!piece.matrix[y][x]) continue;
@@ -1280,48 +1608,114 @@
         const bx = piece.x + x;
         const by = piece.y + y;
 
-        if (bx < 0 || bx >= 10 || by < 0 || by >= 20) {
-          continue;
-        }
+        if (bx < 0 || bx >= 10 || by < 0 || by >= 20) continue;
 
-        drawBlock(ctx, bx, by, piece.type, cw, ch, ghost);
+        drawBlock(ctx, bx, by, piece.type, cellW, cellH, isGhost);
       }
     }
   }
 
-  function drawBlock(ctx, x, y, type, cw, ch, ghost = false) {
-    ctx.save();
-    ctx.globalAlpha = ghost ? .28 : 1;
-    ctx.fillStyle = COLORS[type];
-    ctx.fillRect(
-      x * cw + 1,
-      y * ch + 1,
-      cw - 2,
-      ch - 2
-    );
+  function drawBlock(ctx, x, y, type, cellW, cellH, isGhost = false) {
+    const px = x * cellW;
+    const py = y * cellH;
+    const inset = Math.min(1.5, cellW * .06, cellH * .06);
 
-    if (ghost) {
+    ctx.save();
+
+    if (isGhost) {
+      ctx.globalAlpha = .28;
+      ctx.fillStyle = COLORS[type];
+      ctx.fillRect(
+        px + inset,
+        py + inset,
+        cellW - inset * 2,
+        cellH - inset * 2
+      );
+
       ctx.globalAlpha = .9;
       ctx.strokeStyle = "#eaffff";
+      ctx.lineWidth = 1.5;
       ctx.strokeRect(
-        x * cw + 1,
-        y * ch + 1,
-        cw - 2,
-        ch - 2
+        px + inset + .5,
+        py + inset + .5,
+        cellW - inset * 2 - 1,
+        cellH - inset * 2 - 1
       );
+    } else {
+      ctx.fillStyle = COLORS[type];
+      ctx.fillRect(
+        px + inset,
+        py + inset,
+        cellW - inset * 2,
+        cellH - inset * 2
+      );
+
+      ctx.strokeStyle = "#101522";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(
+        px + inset + .5,
+        py + inset + .5,
+        cellW - inset * 2 - 1,
+        cellH - inset * 2 - 1
+      );
+
+      ctx.strokeStyle = "#ffffff55";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(px + inset + 1, py + inset + 1);
+      ctx.lineTo(px + cellW - inset - 1, py + inset + 1);
+      ctx.stroke();
     }
 
     ctx.restore();
   }
 
+  function drawMini(canvas, type) {
+    const ctx = canvas.getContext("2d");
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#070a12";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (!type) return;
+
+    const matrix = SHAPES[type];
+    const cell = 20;
+    const ox = (canvas.width - matrix[0].length * cell) / 2;
+    const oy = (canvas.height - matrix.length * cell) / 2;
+
+    for (let y = 0; y < matrix.length; y++) {
+      for (let x = 0; x < matrix[y].length; x++) {
+        if (!matrix[y][x]) continue;
+
+        ctx.fillStyle = COLORS[type];
+        ctx.fillRect(
+          ox + x * cell + 1,
+          oy + y * cell + 1,
+          cell - 2,
+          cell - 2
+        );
+
+        ctx.strokeStyle = "#101522";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(
+          ox + x * cell + 1,
+          oy + y * cell + 1,
+          cell - 2,
+          cell - 2
+        );
+      }
+    }
+  }
+
   function publishState() {
-    if (!game || game.mode !== "multi" || !user || isGuest) {
+    if (!game || game.mode !== "multi" || !game.roomId || !user) {
       return;
     }
 
-    const current = game;
-    const board = current.board.map(row => row.slice());
-    const piece = current.current;
+    const currentGame = game;
+    const board = currentGame.board.map(row => row.slice());
+    const piece = currentGame.current;
 
     if (piece) {
       for (let y = 0; y < piece.matrix.length; y++) {
@@ -1345,14 +1739,14 @@
     clearTimeout(sendTimer);
 
     sendTimer = setTimeout(async () => {
-      if (game !== current || isGuest) return;
+      if (game !== currentGame) return;
 
       const { error } = await db.from("game_states").upsert({
-        room_id: current.roomId,
+        room_id: currentGame.roomId,
         user_id: user.id,
         board,
-        score: current.score,
-        game_over: current.over,
+        score: currentGame.score,
+        game_over: currentGame.over,
         updated_at: new Date().toISOString()
       }, {
         onConflict: "room_id,user_id"
@@ -1364,89 +1758,39 @@
     }, 120);
   }
 
-  async function subscribeGameStates(roomId, opponentUid) {
-    if (isGuest) return;
-
-    if (gameChannel) {
-      await db.removeChannel(gameChannel);
-    }
-
-    gameChannel = db.channel("game-" + roomId)
-      .on("postgres_changes", {
-        event: "*",
-        schema: "public",
-        table: "game_states",
-        filter: "room_id=eq." + roomId
-      }, payload => {
-        if (payload.new?.user_id === opponentUid) {
-          drawOpponent(payload.new);
-        }
-      })
-      .subscribe();
-
-    const { data } = await db.from("game_states")
-      .select("*")
-      .eq("room_id", roomId)
-      .eq("user_id", opponentUid)
-      .maybeSingle();
-
-    if (data) {
-      drawOpponent(data);
-    }
-  }
-
-  function drawOpponent(row) {
-    $("opponentScore").textContent =
-      "Score: " + (row.score || 0);
-
-    const emptyBoard = Array.from(
-      { length: 20 },
-      () => Array(10).fill(null)
-    );
-
-    drawBoard(
-      $("opponentBoard"),
-      row.board || emptyBoard
-    );
-  }
-
   async function endGame() {
     if (!game || game.over) return;
 
-    const finished = game;
-    finished.over = true;
+    const finishedGame = game;
+    finishedGame.over = true;
 
-    clearInterval(tickTimer);
+    if (tickTimer) clearInterval(tickTimer);
     tickTimer = null;
 
-    $("gameMessage").textContent =
-      `ゲームオーバー — スコア: ${finished.score} — Rキーでリトライ`;
-    $("gameMessage").classList.remove("hidden");
-
+    drawAll();
+    $("finalScore").textContent = "スコア: " + finishedGame.score;
+    $("gameOverNotice").classList.remove("hidden");
+    $("pauseMenu").classList.add("hidden");
     publishState();
 
-    if (finished.saved) return;
-    finished.saved = true;
+    if (finishedGame.saved) return;
+    finishedGame.saved = true;
 
     if (isGuest) {
-      const stats = localStats();
+      const stats = getLocalStats();
 
       stats.best_score = Math.max(
         stats.best_score || 0,
-        finished.score
+        finishedGame.score
       );
       stats.games_played = (stats.games_played || 0) + 1;
-      stats.total_lines =
-        (stats.total_lines || 0) + finished.lines;
+      stats.total_lines = (stats.total_lines || 0) + finishedGame.lines;
 
-      localStorage.setItem(
-        LOCAL_KEY,
-        JSON.stringify(stats)
-      );
+      setLocalStats(stats);
     } else {
       const { error } = await db.rpc("record_game", {
-        p_score: finished.score,
-        p_lines: finished.lines
+        p_score: finishedGame.score,
+        p_lines: finishedGame.lines
       });
 
       if (error) {
@@ -1455,39 +1799,41 @@
     }
   }
 
-  // 設定を取得してSupabaseを初期化
-  try {
-    const response = await fetch("/api/config", {
-      cache: "no-store"
-    });
+  function playSound(frequency, duration) {
+    try {
+      audio ||= new (
+        window.AudioContext ||
+        window.webkitAudioContext
+      )();
 
-    const config = await response.json();
+      if (audio.state === "suspended") {
+        audio.resume();
+      }
 
-    if (!response.ok) {
-      throw new Error(config.error || "設定を取得できません。");
-    }
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
 
-    if (!window.supabase?.createClient) {
-      throw new Error("Supabase SDKを読み込めません。");
-    }
+      oscillator.type = "square";
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(.045, audio.currentTime);
+      gain.gain.exponentialRampToValueAtTime(
+        .001,
+        audio.currentTime + duration
+      );
 
-    db = window.supabase.createClient(
-      config.url,
-      config.api
-    );
-  } catch (error) {
-    $("authMessage").textContent =
-      "Supabase設定エラー: " + error.message +
-      "（Vercel環境変数と /api/config.js を確認してください）";
-    return;
+      oscillator.connect(gain);
+      gain.connect(audio.destination);
+      oscillator.start();
+      oscillator.stop(audio.currentTime + duration);
+    } catch {}
   }
 
+  // 再読み込み後に認証セッションを復元
   const { data: sessionData } = await db.auth.getSession();
 
   if (sessionData.session) {
     user = sessionData.session.user;
     isGuest = !user.email;
-
     displayName =
       user.user_metadata?.username ||
       (isGuest
