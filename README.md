@@ -4,7 +4,7 @@
 
 GitHub リポジトリの **Settings → Secrets and variables → Actions** で以下を設定してください。
 
-- Repository variable `SUPABASE_URL`: Supabase プロジェクトの URL
+- Repository variable または Repository secret `SUPABASE_URL`: Supabase プロジェクトの URL
 - Repository secret `SUPABASE_API`: Supabase のブラウザー用 anon/publishable key
 
 `main` ブランチへの push、または Actions の `workflow_dispatch` で GitHub Pages にデプロイされます。初回は **Settings → Pages → Build and deployment → Source** を **GitHub Actions** に設定してください。
