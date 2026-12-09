@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tetlis Online</title>
+<script src="./config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
@@ -651,11 +652,9 @@
   let db;
 
   try {
-    const response = await fetch("/api/config", { cache: "no-store" });
-    const config = await response.json();
-
-    if (!response.ok) {
-      throw new Error(config.error || "設定を取得できません。");
+    const config = window.TETRIS_CONFIG;
+    if (!config?.url || !config?.api) {
+      throw new Error("Supabase の設定がありません。");
     }
 
     if (!window.supabase?.createClient) {
@@ -666,7 +665,7 @@
   } catch (error) {
     $("authMessage").textContent =
       "Supabase 設定エラー: " + error.message +
-      "（Vercel の環境変数と /api/config.js を確認してください）";
+      "（GitHub Actions の SUPABASE_URL / SUPABASE_API を確認してください）";
     return;
   }
 
